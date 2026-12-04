@@ -255,3 +255,12 @@ export function lerAgendamento(id: string, d: DocumentData): Agendamento {
 // Vale consultar o Asaas? Só enquanto o app ainda mostra "pendente" (rede de segurança do webhook)
 export const aguardaConfirmacaoPagamento = (ag: Pick<Agendamento, 'status' | 'pagamento'>) =>
   ag.status === 'agendado' && ag.pagamento?.status === 'pendente';
+
+// O que a exclusão da conta faz com os serviços futuros: pagos impedem; os demais em aberto são cancelados
+export function resumoExclusao(ags: Agendamento[], agora: number = Date.now()) {
+  const futuros = ags.filter((a) => a.status !== 'cancelado' && a.status !== 'finalizado' && a.inicio.getTime() > agora);
+  return {
+    pagos: futuros.filter((a) => a.pagamento?.status === 'pago'),
+    cancelados: futuros.filter((a) => a.status === 'agendado' && a.pagamento?.status !== 'pago')
+  };
+}

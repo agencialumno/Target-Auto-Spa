@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
-import { excluirConta, NOME_ANONIMO } from '../_lib/conta.js';
+import { excluirConta, NOME_ANONIMO, MENSAGEM_PAGO } from '../_lib/conta.js';
 import { clientSecretApple, configApple } from '../_lib/apple.js';
 import { configAsaasSandbox } from '../_lib/asaas.js';
 import { bearer, criarBanco, status } from './_falso.js';
@@ -166,4 +166,38 @@ test('sandbox da demonstração nunca usa a chave de produção', () => {
   const prod = { ASAAS_API_KEY: '$aact_prod_x', ASAAS_BASE_URL: 'https://api.asaas.com/v3', ASAAS_PERMITIR_PRODUCAO: 'sim' };
   assert.throws(() => configAsaasSandbox(prod));
   assert.match(configAsaasSandbox({ ...prod, ASAAS_SANDBOX_API_KEY: 's' }).base, /sandbox/);
+});
+
+const pago = (extra = {}) => ({ clienteId: 'ana', clienteNome: 'Ana', status: 'agendado', inicio: FUTURO, vagaId: 'p_1', total: 5000, pagamento: { status: 'pago' }, ...extra });
+
+for (const st of ['agendado', 'em_andamento']) {
+  test(`futuro pago (${st}): recusa sem mudar nada`, async () => {
+    const c = cenario();
+    await c.db.doc('agendamentos/pg').set(pago({ status: st }));
+    await assert.rejects(pedir(c), (e) => e.status === 409 && e.message === MENSAGEM_PAGO);
+    assert.equal(c.db.docs.get('users/ana').excluindo, undefined);
+    assert.equal(c.db.docs.get('agendamentos/fut').status, 'agendado');
+    assert.deepEqual([c.apagados, c.fotos, c.chamadas], [[], [], []]);
+  });
+}
+
+test('pago já cancelado ou já passado não bloqueia', async () => {
+  const c = cenario();
+  await c.db.doc('agendamentos/pg').set(pago({ status: 'cancelado' }));
+  await c.db.doc('agendamentos/pp').set(pago({ status: 'finalizado', inicio: PASSADO }));
+  assert.equal((await pedir(c)).ok, true);
+});
+
+test('pagamento confirmado no meio da exclusão: recusa e libera a conta', async () => {
+  const c = cenario();
+  const original = c.deps.fetch;
+  c.deps.fetch = async (...a) => {
+    await c.db.doc('agendamentos/fut').update({ pagamento: { status: 'pago' } });
+    return original(...a);
+  };
+  assert.equal(await status(pedir(c)), 409);
+  assert.equal(c.db.docs.get('users/ana').excluindo, false);
+  assert.equal(c.db.docs.get('agendamentos/fut').status, 'agendado');
+  assert.ok(c.db.docs.has('ocupacao/c_1'));
+  assert.deepEqual(c.apagados, []);
 });

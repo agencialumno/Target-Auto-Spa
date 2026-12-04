@@ -14,6 +14,14 @@ const LOTE_MENSAGENS = 300;
 
 const paraData = (v) => (v?.toDate ? v.toDate() : v instanceof Date ? v : null);
 
+export const MENSAGEM_PAGO = 'Você tem serviço pago agendado. Cancele pelo app ou fale com o gerente antes de excluir a conta.';
+
+// Serviço futuro, ainda em aberto e já pago: a exclusão é recusada
+function futuroPago(ag, agora) {
+  const inicio = paraData(ag.inicio);
+  return ag.status !== 'cancelado' && ag.status !== 'finalizado' && ag.pagamento?.status === 'pago' && !!inicio && inicio > agora;
+}
+
 async function exigirDono({ auth }, authorization, agora) {
   const m = /^Bearer (.+)$/.exec(authorization ?? '');
   if (!m) throw new ErroHttp(401, 'Faça login para continuar.');
@@ -42,6 +50,8 @@ async function encerrarAgendamento(deps, id, ag, { demo, agora }) {
   await db.runTransaction(async (tx) => {
     const atual = (await tx.get(ref)).data();
     if (!atual) return;
+    // O pagamento pode ter sido confirmado depois da primeira conferência
+    if (futuroPago(atual, agora)) throw new ErroHttp(409, MENSAGEM_PAGO);
     const inicio = paraData(atual.inicio);
     const cancelar = atual.status === 'agendado' && !!inicio && inicio > agora;
     // Também limpa vaga que tenha sobrado de um cancelamento anterior
@@ -106,6 +116,10 @@ export async function excluirConta(deps, authorization, corpo) {
   }
   const demo = perfil.exists && perfil.data().demo === true;
 
+  const doCliente = async () => (await db.collection('agendamentos').where('clienteId', '==', uid).get()).docs.map((d) => ({ id: d.id, ag: d.data() }));
+  // Antes de mudar qualquer coisa: com serviço pago por fazer, a conta não é excluída
+  if ((await doCliente()).some(({ ag }) => futuroPago(ag, agora))) throw new ErroHttp(409, MENSAGEM_PAGO);
+
   // Apple: antes de qualquer mudança, porque o código vale poucos minutos
   let appleRevogado = null;
   const usuario = await auth.getUser(uid);
@@ -125,9 +139,14 @@ export async function excluirConta(deps, authorization, corpo) {
   // A partir daqui a conta não agenda mais (a API e as regras conferem esta marca)
   if (perfil.exists) await perfilRef.update({ excluindo: true });
 
-  const { docs } = await db.collection('agendamentos').where('clienteId', '==', uid).get();
-  const lista = docs.map((d) => ({ id: d.id, ag: d.data() }));
-  for (const { id, ag } of lista) await encerrarAgendamento(deps, id, ag, { demo, agora });
+  const lista = await doCliente();
+  try {
+    for (const { id, ag } of lista) await encerrarAgendamento(deps, id, ag, { demo, agora });
+  } catch (e) {
+    // Recusa por pagamento: devolve a conta ao normal, para a pessoa poder cancelar ou continuar usando
+    if (e?.message === MENSAGEM_PAGO && perfil.exists) await perfilRef.update({ excluindo: false });
+    throw e;
+  }
 
   for (const { id } of lista) await deps.bucket().deleteFiles({ prefix: `agendamentos/${id}/` });
 

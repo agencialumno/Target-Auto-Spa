@@ -1,0 +1,58 @@
+# Confere, sem assinar nem enviar nada, que o manifesto de privacidade entra no .app do iOS e lista
+# os símbolos de APIs "required reason" presentes no binário.
+name: iOS manifesto de privacidade
+
+on:
+  pull_request:
+    paths:
+      - 'src-tauri/**'
+      - '.github/scripts/incluir-privacidade-ios.py'
+      - '.github/workflows/ios-privacidade.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulador:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          workspaces: src-tauri
+      - run: |
+          npm ci
+          brew install xcodegen
+      - name: Gerar projeto iOS
+        run: npm run tauri ios init -- --ci
+      - name: Incluir o manifesto de privacidade no projeto
+        run: |
+          python3 .github/scripts/incluir-privacidade-ios.py
+          cd src-tauri/gen/apple && xcodegen generate
+
+      - name: Build para o simulador
+        run: npm run tauri ios build -- --debug --target aarch64-sim
+      - name: Conferir o .app
+        run: |
+          APP="$(find src-tauri/gen/apple "$HOME/Library/Developer/Xcode/DerivedData" -type d -name '*.app' 2>/dev/null | head -1)"
+          test -n "$APP" || { echo '::error::.app não encontrado'; exit 1; }
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          echo "== Manifestos dentro do app"
+          find "$APP" -name '*.xcprivacy'
+          echo "== Símbolos de APIs required reason no binário"
+          find "$APP" -maxdepth 1 -type f -perm +111 -o -maxdepth 1 -name '*.dylib' | while read -r B; do
+            echo "-- $B"
+            nm -u "$B" 2>/dev/null | grep -E '^_(stat|fstat|lstat|fstatat|getattrlist|getattrlistbulk|statfs|statvfs|fstatfs|mach_absolute_time)(\$INODE64)?$' || true
+            nm -u "$B" 2>/dev/null | grep -E 'NSUserDefaults|NSFileCreationDate|NSFileModificationDate|NSFileSystemFreeSize' || true
+          done

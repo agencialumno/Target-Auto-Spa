@@ -3,6 +3,8 @@ import { chamarApi } from './api';
 import { authStore } from './auth.svelte';
 
 export const PALAVRA = 'EXCLUIR';
+// A mesma do servidor (api-vercel/_lib/conta.js)
+export const MENSAGEM_PAGO = 'Você tem serviço pago agendado. Cancele pelo app ou fale com o gerente antes de excluir a conta.';
 
 export async function excluirMinhaConta(senha?: string) {
   const { appleCode } = await authStore.reautenticar(senha);

@@ -22,6 +22,7 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
+import { ehIOS } from "./plataforma";
 import { depuracao } from "./debug.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { gerarNonce, sha256Hex } from "./nonce";
@@ -33,8 +34,7 @@ import { registrarAtividade } from "./atividades";
 
 // iOS usa o client ID "iOS"; Android (fluxo nativo) usa o client ID "Aplicativo da Web"
 function clientIdGoogle(): string {
-  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  return /iPhone|iPad|iPod/i.test(ua) ? GOOGLE_IOS_CLIENT_ID : GOOGLE_WEB_CLIENT_ID;
+  return ehIOS() ? GOOGLE_IOS_CLIENT_ID : GOOGLE_WEB_CLIENT_ID;
 }
 
 const TIMEOUT_MS = 15000;
@@ -248,8 +248,7 @@ class Auth {
   // Como a pessoa prova de novo quem é (antes de excluir a conta)
   metodoReautenticacao(): "senha" | "google" | "apple" {
     const ids = this.usuario?.providerData?.map((p) => p.providerId) ?? [];
-    const ios = typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (ids.includes("apple.com") && ios) return "apple";
+    if (ids.includes("apple.com") && ehIOS()) return "apple";
     if (ids.includes("password")) return "senha";
     return ids.includes("apple.com") ? "apple" : "google";
   }
