@@ -2,6 +2,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithCredential,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
   GoogleAuthProvider,
   OAuthProvider,
   signOut,
@@ -20,6 +22,7 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
+import { ehIOS } from "./plataforma";
 import { depuracao } from "./debug.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { gerarNonce, sha256Hex } from "./nonce";
@@ -31,8 +34,7 @@ import { registrarAtividade } from "./atividades";
 
 // iOS usa o client ID "iOS"; Android (fluxo nativo) usa o client ID "Aplicativo da Web"
 function clientIdGoogle(): string {
-  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  return /iPhone|iPad|iPod/i.test(ua) ? GOOGLE_IOS_CLIENT_ID : GOOGLE_WEB_CLIENT_ID;
+  return ehIOS() ? GOOGLE_IOS_CLIENT_ID : GOOGLE_WEB_CLIENT_ID;
 }
 
 const TIMEOUT_MS = 15000;
@@ -147,26 +149,7 @@ class Auth {
   async entrarComGoogle() {
     this.erro = "";
     try {
-      const clientId = clientIdGoogle();
-      if (!clientId) throw { code: "google/nao-configurado" };
-      depuracao.registrar("google: abrindo login nativo");
-
-      // Sem timeout aqui: a pessoa pode demorar escolhendo a conta
-      const google = await invoke<{
-        idToken?: string | null;
-        accessToken?: string | null;
-      }>("plugin:google-auth|sign_in", {
-        payload: { clientId, scopes: ["openid", "email", "profile"] },
-      });
-      if (!google.idToken) throw { code: "google/sem-token" };
-
-      const r = resumoToken(google.idToken);
-      depuracao.registrar(`google token: aud=${r.aud} iss=${r.iss}`);
-
-      const credencial = GoogleAuthProvider.credential(
-        google.idToken,
-        google.accessToken ?? undefined,
-      );
+      const credencial = await this.credencialGoogle();
       const cred = await comTimeout(
         signInWithCredential(auth, credencial),
         "google",
@@ -187,30 +170,7 @@ class Auth {
   async entrarComApple() {
     this.erro = "";
     try {
-      const rawNonce = gerarNonce();
-      const nonce = await sha256Hex(rawNonce);
-      depuracao.registrar("apple: abrindo folha nativa");
-
-      // Sem timeout aqui: a pessoa pode demorar na folha da Apple
-      const apple = await invoke<{
-        identityToken: string | null;
-        givenName: string | null;
-        familyName: string | null;
-      }>("plugin:sign-in-with-apple|get_apple_id_credential", {
-        payload: { scope: ["fullName", "email"], nonce },
-      });
-      if (!apple.identityToken) {
-        throw { code: "apple/sem-token" };
-      }
-
-      // Campos não secretos do token (aud deve ser o bundle ID); só aparece no painel de depuração
-      const r = resumoToken(apple.identityToken);
-      depuracao.registrar(`apple token: aud=${r.aud} iss=${r.iss}`);
-
-      const credencial = new OAuthProvider("apple.com").credential({
-        idToken: apple.identityToken,
-        rawNonce,
-      });
+      const { credencial, apple } = await this.credencialApple();
       const cred = await comTimeout(
         signInWithCredential(auth, credencial),
         "apple",
@@ -227,6 +187,94 @@ class Auth {
       this.erro = mensagemErroApple(codigo);
       depuracao.registrar(`erro apple: ${codigo} ${e?.message ?? e}`);
       throw e;
+    }
+  }
+
+  // Folha nativa do Google (plugin): devolve a credencial do Firebase
+  private async credencialGoogle() {
+    const clientId = clientIdGoogle();
+    if (!clientId) throw { code: "google/nao-configurado" };
+    depuracao.registrar("google: abrindo login nativo");
+
+    // Sem timeout aqui: a pessoa pode demorar escolhendo a conta
+    const google = await invoke<{
+      idToken?: string | null;
+      accessToken?: string | null;
+    }>("plugin:google-auth|sign_in", {
+      payload: { clientId, scopes: ["openid", "email", "profile"] },
+    });
+    if (!google.idToken) throw { code: "google/sem-token" };
+
+    const r = resumoToken(google.idToken);
+    depuracao.registrar(`google token: aud=${r.aud} iss=${r.iss}`);
+
+    const credencial = GoogleAuthProvider.credential(
+      google.idToken,
+      google.accessToken ?? undefined,
+    );
+    return credencial;
+  }
+
+  // Folha nativa da Apple: devolve a credencial e a resposta (nome e authorizationCode)
+  private async credencialApple() {
+    const rawNonce = gerarNonce();
+    const nonce = await sha256Hex(rawNonce);
+    depuracao.registrar("apple: abrindo folha nativa");
+
+    // Sem timeout aqui: a pessoa pode demorar na folha da Apple
+    const apple = await invoke<{
+      identityToken: string | null;
+      givenName: string | null;
+      familyName: string | null;
+      authorizationCode?: string;
+    }>("plugin:sign-in-with-apple|get_apple_id_credential", {
+      payload: { scope: ["fullName", "email"], nonce },
+    });
+    if (!apple.identityToken) {
+      throw { code: "apple/sem-token" };
+    }
+
+    // Campos não secretos do token (aud deve ser o bundle ID); só aparece no painel de depuração
+    const r = resumoToken(apple.identityToken);
+    depuracao.registrar(`apple token: aud=${r.aud} iss=${r.iss}`);
+
+    const credencial = new OAuthProvider("apple.com").credential({
+      idToken: apple.identityToken,
+      rawNonce,
+    });
+    return { credencial, apple };
+  }
+
+  // Como a pessoa prova de novo quem é (antes de excluir a conta)
+  metodoReautenticacao(): "senha" | "google" | "apple" {
+    const ids = this.usuario?.providerData?.map((p) => p.providerId) ?? [];
+    if (ids.includes("apple.com") && ehIOS()) return "apple";
+    if (ids.includes("password")) return "senha";
+    return ids.includes("apple.com") ? "apple" : "google";
+  }
+
+  async reautenticar(senha?: string): Promise<{ appleCode?: string }> {
+    const user = this.usuario;
+    if (!user) throw new Error("Sessão expirada. Entre novamente.");
+    const metodo = this.metodoReautenticacao();
+    try {
+      let appleCode: string | undefined;
+      let credencial;
+      if (metodo === "senha") credencial = EmailAuthProvider.credential(user.email ?? "", senha ?? "");
+      else if (metodo === "google") credencial = await this.credencialGoogle();
+      else {
+        const r = await this.credencialApple();
+        credencial = r.credencial;
+        appleCode = r.apple.authorizationCode;
+      }
+      await comTimeout(reauthenticateWithCredential(user, credencial), "confirmar");
+      // Token novo: o servidor exige login recente
+      await comTimeout(user.getIdToken(true), "confirmar");
+      return { appleCode };
+    } catch (e: any) {
+      const codigo = metodo === "google" ? erroGoogle(e) : metodo === "apple" ? erroApple(e) : e?.code;
+      depuracao.registrar(`erro ao confirmar identidade: ${codigo}`);
+      throw new Error(metodo === "google" ? mensagemErroGoogle(codigo) : metodo === "apple" ? mensagemErroApple(codigo) : traduzErro(codigo));
     }
   }
 

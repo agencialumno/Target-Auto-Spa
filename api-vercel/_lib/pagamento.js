@@ -1,7 +1,7 @@
 // POST /api/pagamento/criar { agendamentoId }: cria (ou devolve) o Checkout do Asaas de um agendamento.
 // Recebe auth, db e o resto por parâmetro para poder ser testado sem rede.
 import { ErroHttp } from './usuarios.js';
-import { MINUTOS_PARA_PAGAR, configAsaas, criarCheckoutAsaas, listarPagamentosDoCheckout, montarCheckout } from './asaas.js';
+import { MINUTOS_PARA_PAGAR, configAsaas, configAsaasSandbox, criarCheckoutAsaas, listarPagamentosDoCheckout, montarCheckout } from './asaas.js';
 import { atividadeDoPagamento, decidir } from './webhook-asaas.js';
 import { registrarNaTransacao } from './atividades.js';
 
@@ -19,6 +19,12 @@ export async function exigirUsuario({ auth }, authorization) {
   }
 }
 
+// A conta de demonstração (marca gravada só pelo servidor) paga sempre no sandbox
+async function configDo(db, uid, env) {
+  const p = await db.doc(`users/${uid}`).get();
+  return p.exists && p.data().demo === true ? configAsaasSandbox(env) : configAsaas(env);
+}
+
 const paraData = (v) => (v?.toDate ? v.toDate() : v instanceof Date ? v : null);
 
 export async function criarPagamento(deps, authorization, corpo) {
@@ -30,7 +36,7 @@ export async function criarPagamento(deps, authorization, corpo) {
   const agendamentoId = typeof corpo.agendamentoId === 'string' ? corpo.agendamentoId.trim() : '';
   if (!ID_RE.test(agendamentoId)) throw new ErroHttp(400, 'Agendamento inválido.');
 
-  const cfg = configAsaas(env);
+  const cfg = await configDo(db, uid, env);
 
   const ref = db.doc(`agendamentos/${agendamentoId}`);
   const snap = await ref.get();
@@ -101,7 +107,7 @@ export async function consultarStatus(deps, authorization, corpo) {
   const checkoutId = typeof p?.checkoutId === 'string' && /^[A-Za-z0-9-]{1,100}$/.test(p.checkoutId) ? p.checkoutId : null;
   if (jaPago || !checkoutId) return { status: p?.status ?? 'sem', atualizado: false };
 
-  const cfg = configAsaas(env);
+  const cfg = await configDo(db, uid, env);
   const pagos = (await listarPagamentosDoCheckout(cfg, checkoutId, fetchImpl)).filter((x) => SITUACOES_PAGAS.includes(x.status));
   if (pagos.length === 0) return { status: p.status, atualizado: false };
 
@@ -117,7 +123,7 @@ export async function consultarStatus(deps, authorization, corpo) {
     const d = decidir('CHECKOUT_PAID', dados, { checkoutId, valor, agora: quando });
     if (d.resultado === 'ja_pago') return d.resultado;
     if (d.pagamento) tx.update(ref, { pagamento: d.pagamento });
-    if (d.registrarCliente && cliente && typeof dados.clienteId === 'string' && ID_RE.test(dados.clienteId)) {
+    if (d.registrarCliente && !dados.anonimizado && cliente && typeof dados.clienteId === 'string' && ID_RE.test(dados.clienteId)) {
       tx.set(db.doc(`clientesAsaas/${dados.clienteId}`), { asaasCustomerId: cliente, atualizadoEm: quando });
     }
     const atv = atividadeDoPagamento('CHECKOUT_PAID', d, dados, valor);

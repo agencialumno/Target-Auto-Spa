@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 // Firebase, Firestore e o plugin nativo são substituídos por mocks
 const m = vi.hoisted(() => ({
   signInWithCredential: vi.fn(),
+  reautenticar: vi.fn(),
   credential: vi.fn((arg: { idToken: string; rawNonce: string }) => ({ tipo: 'credencial-apple', arg })),
   getDoc: vi.fn(),
   setDoc: vi.fn(),
@@ -14,6 +15,8 @@ vi.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: vi.fn(),
   signInWithEmailAndPassword: vi.fn(),
   signInWithPopup: vi.fn(),
+  reauthenticateWithCredential: m.reautenticar,
+  EmailAuthProvider: { credential: (email: string, senha: string) => ({ tipo: 'senha', email, senha }) },
   signInWithCredential: m.signInWithCredential,
   GoogleAuthProvider: class {},
   OAuthProvider: class {
@@ -187,5 +190,33 @@ describe('entrarComApple: falhas', () => {
     m.invoke.mockResolvedValue({ identityToken: TOKEN, givenName: null, familyName: null });
     await authStore.entrarComApple();
     expect(authStore.erro).toBe('');
+  });
+});
+
+describe('reautenticar (antes de excluir a conta)', () => {
+  const comProvedor = (providerId: string) => {
+    m.reautenticar.mockResolvedValue({});
+    const getIdToken = vi.fn(async () => 't');
+    authStore.usuario = { email: 'a@x.com', providerData: [{ providerId }], getIdToken } as never;
+    return getIdToken;
+  };
+
+  it('senha: confirma e renova o token', async () => {
+    const token = comProvedor('password');
+    await authStore.reautenticar('s3nha');
+    expect(m.reautenticar).toHaveBeenCalledWith(authStore.usuario, { tipo: 'senha', email: 'a@x.com', senha: 's3nha' });
+    expect(token).toHaveBeenCalledWith(true);
+  });
+
+  it('Apple: devolve o authorizationCode', async () => {
+    comProvedor('apple.com');
+    m.invoke.mockResolvedValue({ identityToken: TOKEN, authorizationCode: 'cod' });
+    expect(await authStore.reautenticar()).toEqual({ appleCode: 'cod' });
+  });
+
+  it('senha errada: mensagem em português', async () => {
+    comProvedor('password');
+    m.reautenticar.mockRejectedValueOnce({ code: 'auth/invalid-credential' });
+    await expect(authStore.reautenticar('x')).rejects.toThrow('E-mail ou senha incorretos.');
   });
 });

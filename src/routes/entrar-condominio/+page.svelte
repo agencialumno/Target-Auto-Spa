@@ -1,5 +1,6 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
+    import ExcluirConta from "$lib/components/ExcluirConta.svelte";
     import Icone from "$lib/components/Icone.svelte";
     import { authStore } from "$lib/auth.svelte";
     import { rolarAte } from "$lib/validacao";
@@ -84,6 +85,8 @@
         >
             {carregando ? "Buscando..." : "Confirmar"}
         </button>
+        <!-- Quem criou a conta e ainda não tem condomínio também precisa poder excluí-la -->
+        <div style="margin-top: 24px"><ExcluirConta /></div>
     </section>
 </div>
 

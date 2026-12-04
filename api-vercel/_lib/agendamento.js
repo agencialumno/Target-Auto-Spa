@@ -78,6 +78,7 @@ export async function criarAgendamento(deps, authorization, corpo) {
   // Papel e condomínio vêm do perfil gravado no servidor, nunca do pedido
   const perfil = await db.doc(`users/${uid}`).get();
   if (!perfil.exists || perfil.data().role !== 'cliente') throw new ErroHttp(403, 'Só clientes podem agendar.');
+  if (perfil.data().excluindo === true) throw new ErroHttp(403, 'Esta conta está sendo excluída.');
   const condominioId = perfil.data().condominioId;
   if (typeof condominioId !== 'string' || !ID_RE.test(condominioId)) {
     throw new ErroHttp(403, 'Seu perfil não está ligado a um condomínio. Entre com o código do condomínio.');
@@ -104,6 +105,9 @@ export async function criarAgendamento(deps, authorization, corpo) {
   const externo = nExternos === itens.length;
   if (!externo && nExternos > 0) throw new ErroHttp(409, 'Insulfilm precisa ser agendado separado dos outros serviços.');
   const total = itens.reduce((s, i) => s + i.precoCentavos, 0);
+
+  // A agenda do insulfilm é única para todos os condomínios: a conta de demonstração não a ocupa
+  if (externo && perfil.data().demo === true) throw new ErroHttp(409, 'Insulfilm não está disponível na conta de demonstração.');
 
   // Janela de horários e antecedência
   const inicio = inicioDe(entrada.data, entrada.hora);
@@ -138,7 +142,8 @@ export async function criarAgendamento(deps, authorization, corpo) {
     const cfgRef = externo ? db.doc('config/insulfilm') : db.doc(`condominios/${condominioId}`);
 
     // ---- todas as leituras primeiro ----
-    const [agSnap, cfgSnap] = await Promise.all([tx.get(agRef), tx.get(cfgRef)]);
+    const [agSnap, cfgSnap, dono] = await Promise.all([tx.get(agRef), tx.get(cfgRef), tx.get(db.doc(`users/${uid}`))]);
+    if (dono.data()?.excluindo === true) throw new ErroHttp(403, 'Esta conta está sendo excluída.');
 
     // Idempotência: mesma chave = mesma reserva (o app pode repetir após timeout sem duplicar)
     if (agSnap.exists) {

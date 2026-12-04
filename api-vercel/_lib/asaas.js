@@ -31,6 +31,33 @@ export function configAsaas(env = process.env) {
   return { chave, base, producao: urlProducao, publica };
 }
 
+// Conta de demonstração (revisão das lojas): sempre sandbox, qualquer que seja o ambiente da API.
+// Usa ASAAS_SANDBOX_API_KEY; sem ela, só funciona se a própria API já estiver em sandbox.
+export function configAsaasSandbox(env = process.env) {
+  const geralEmSandbox = (env.ASAAS_BASE_URL ?? SANDBOX).trim().replace(/\/+$/, '') === SANDBOX;
+  const chave = env.ASAAS_SANDBOX_API_KEY || (geralEmSandbox ? env.ASAAS_API_KEY : '');
+  return configAsaas({ ...env, ASAAS_API_KEY: chave, ASAAS_BASE_URL: SANDBOX });
+}
+
+// Cancela um Checkout ainda aberto (não estorna nada). 400/404 = já não está aberto: segue.
+export async function cancelarCheckoutAsaas(cfg, checkoutId, fetchImpl = fetch) {
+  const falha = () => new ErroHttp(502, 'Não foi possível cancelar a cobrança pendente. Tente novamente.');
+  if (!/^[A-Za-z0-9-]{1,100}$/.test(checkoutId)) return;
+  let resposta;
+  try {
+    resposta = await fetchImpl(`${cfg.base}/checkouts/${checkoutId}/cancel`, {
+      method: 'POST',
+      headers: { access_token: cfg.chave, 'User-Agent': 'target-auto-spa-api' }
+    });
+  } catch {
+    throw falha();
+  }
+  if (!resposta.ok && resposta.status !== 400 && resposta.status !== 404) {
+    console.error('asaas cancelamento recusado:', resposta.status);
+    throw falha();
+  }
+}
+
 // Centavos inteiros -> reais, sem erro de ponto flutuante (nada de centavos / 100 * algo)
 export function centavosParaReais(centavos) {
   if (!Number.isInteger(centavos) || centavos < 0) throw new Error('valor inválido');

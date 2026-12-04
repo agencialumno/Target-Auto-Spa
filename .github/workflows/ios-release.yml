@@ -37,6 +37,7 @@ on:
       - 'svelte.config.js'
       - 'vite.config.js'
       - '.github/workflows/ios-release.yml'
+      - '.github/scripts/incluir-privacidade-ios.py'
       - '!src/web/**'
       - '!web-admin/**'
       - '!docs-web/**'
@@ -123,6 +124,11 @@ jobs:
 
       - name: Gerar projeto iOS
         run: npm run tauri ios init -- --ci
+
+      - name: Incluir o manifesto de privacidade no projeto
+        run: |
+          python3 .github/scripts/incluir-privacidade-ios.py
+          cd src-tauri/gen/apple && xcodegen generate
 
       # O Tauri gera o projeto Xcode com assinatura automática. Aqui instalamos o certificado e o
       # perfil e depois forçamos assinatura manual no projeto (o que o Codemagic fazia com
@@ -290,6 +296,7 @@ jobs:
             plutil -extract "$K" raw "$APP/Info.plist" > /dev/null || { echo "::error::$K ausente no Info.plist do .ipa (confira src-tauri/Info.ios.plist)"; exit 1; }
           done
           echo "Textos de câmera e fotos presentes no .ipa."
+          plutil -lint "$APP/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy ausente ou inválido no .ipa"; exit 1; }
           echo "== Info.plist: chaves de ícone"
           plutil -p "$APP/Info.plist" | grep -i -B1 -A6 "icon" || echo "(nenhuma chave de ícone)"
           echo "== PNGs de ícone soltos no .app"

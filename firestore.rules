@@ -233,8 +233,10 @@ service cloud.firestore {
           : l[0].precoCentavos + l[1].precoCentavos + l[2].precoCentavos + l[3].precoCentavos + l[4].precoCentavos;
       }
 
+      // Conta em exclusão (marca gravada pela API) não cria agendamento
       allow create: if tenhoPerfil()
         && meuPerfil().role == 'cliente'
+        && meuPerfil().get('excluindo', false) != true
         && request.resource.data.keys().hasOnly([
           'clienteId', 'clienteNome', 'condominioId', 'itens', 'total', 'data', 'hora', 'inicio',
           'status', 'funcionarioId', 'funcionarioNome', 'veiculo', 'observacoes', 'checklist',

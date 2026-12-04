@@ -3,6 +3,7 @@ export const POR_PAGINA = 50;
 
 export const rotuloAcao: Record<string, string> = {
   login_admin: 'Login de administrador',
+  conta_excluida: 'Conta excluída pelo cliente',
   usuario_criado: 'Usuário criado',
   usuario_removido: 'Usuário removido',
   condominio_vinculado: 'Condomínio vinculado',

@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 // Ação -> tipo do alvo e campos permitidos em antes/depois. Qualquer outro campo é descartado.
 export const ACOES = {
   login_admin: { alvoTipo: 'usuario', campos: [] },
+  conta_excluida: { alvoTipo: 'usuario', campos: [] },
   usuario_criado: { alvoTipo: 'usuario', campos: ['papel', 'condominioId'] },
   usuario_removido: { alvoTipo: 'usuario', campos: ['papel', 'condominioId'] },
   condominio_vinculado: { alvoTipo: 'usuario', campos: ['condominioId'] },

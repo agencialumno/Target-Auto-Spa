@@ -1,6 +1,7 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { ErroHttp } from './usuarios.js';
 
 // Origens do app: iOS (tauri://localhost) e Android/Windows (http(s)://tauri.localhost).
@@ -61,7 +62,8 @@ function dependencias() {
     const conta = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
     initializeApp({ credential: cert(conta) });
   }
-  return { auth: getAuth(), db: getFirestore() };
+  const nomeBucket = process.env.FIREBASE_STORAGE_BUCKET || 'target-auto-spa-33842.firebasestorage.app';
+  return { auth: getAuth(), db: getFirestore(), bucket: () => getStorage().bucket(nomeBucket) };
 }
 
 const limitadorPadrao = criarLimitador();
