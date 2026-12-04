@@ -40,18 +40,9 @@ jobs:
         run: |
           python3 .github/scripts/incluir-privacidade-ios.py
           cd src-tauri/gen/apple && xcodegen generate
-
-      - name: Mostrar o projeto
-        run: |
-          cd src-tauri/gen/apple
-          cat project.yml
-          echo '== pbxproj'
-          grep -n 'PrivacyInfo' *.xcodeproj/project.pbxproj || echo '(sem PrivacyInfo no pbxproj)'
+          grep -q 'PrivacyInfo.xcprivacy in Resources' *.xcodeproj/project.pbxproj || { echo '::error::manifesto fora dos recursos do projeto'; exit 1; }
       - name: Build para o simulador
         run: npm run tauri ios build -- --debug --target aarch64-sim
-      - name: Projeto depois do build
-        if: always()
-        run: grep -n 'PrivacyInfo' src-tauri/gen/apple/project.yml src-tauri/gen/apple/*.xcodeproj/project.pbxproj || echo '(sumiu)'
       - name: Conferir o .app
         run: |
           APP="$(find src-tauri/gen/apple "$HOME/Library/Developer/Xcode/DerivedData" -type d -name '*.app' 2>/dev/null | head -1)"
