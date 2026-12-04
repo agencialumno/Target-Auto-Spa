@@ -26,6 +26,8 @@ name: iOS Release
 on:
   push:
     branches: [main]
+    # O GitHub não aceita paths e paths-ignore juntos: as exclusões são os itens com "!" no fim da lista
+    # (a ordem importa). api-vercel/, web-admin/ e docs-web/ já ficam fora por não estarem incluídos.
     paths:
       - 'src/**'
       - 'static/**'
@@ -35,6 +37,11 @@ on:
       - 'svelte.config.js'
       - 'vite.config.js'
       - '.github/workflows/ios-release.yml'
+      - '!src/web/**'
+      - '!web-admin/**'
+      - '!docs-web/**'
+      - '!api-vercel/**'
+      - '!**/*.md'
   workflow_dispatch:
 
 concurrency:

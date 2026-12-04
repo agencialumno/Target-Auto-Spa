@@ -13,6 +13,10 @@ export default defineConfig(() => ({
   resolve: WEB
     ? { alias: { "@tauri-apps/api/core": fileURLToPath(new URL("./src/web/tauri-stub.ts", import.meta.url)) } }
     : undefined,
+  // No dev do web, o Vite descobria os módulos do Firebase aos poucos e reotimizava no meio do carregamento,
+  // misturando duas cópias de @firebase/component ("Component auth has not been registered yet").
+  // Declarados aqui, são pré-empacotados juntos antes da primeira página.
+  ...(WEB ? { optimizeDeps: { include: ["firebase/app", "firebase/auth", "firebase/firestore", "firebase/storage"] } } : {}),
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
