@@ -2,6 +2,8 @@
   import { goto } from '$app/navigation';
   import Icone from '$lib/components/Icone.svelte';
   import BotaoChat from '$lib/components/BotaoChat.svelte';
+  import ExcluirConta from '$lib/components/ExcluirConta.svelte';
+  import LinksLegais from '$lib/components/LinksLegais.svelte';
   import { FALE_COM_GERENTE } from '$lib/textos';
   import { app } from '$lib/app.svelte';
   import { authStore } from '$lib/auth.svelte';
@@ -93,10 +95,16 @@
         <span>Sair da conta</span>
       </button>
     {/if}
+    <div class="excluir"><ExcluirConta /></div>
+    <LinksLegais />
   </section>
 </div>
 
 <style>
+  .excluir {
+    margin-top: 10px;
+  }
+
   .avatar {
     width: 56px;
     height: 56px;

@@ -191,7 +191,8 @@ export async function processarWebhook(deps, headers, corpo) {
     for (const vref of vagasParaLiberar) tx.delete(vref);
 
     // Só o id do cliente do Asaas, e só pelo servidor (coleção negada a qualquer cliente das regras)
-    if (d.registrarCliente) {
+    // Agendamento de conta excluída não volta a ganhar vínculo com cliente
+    if (d.registrarCliente && !ag.anonimizado) {
       registro.customerRecebido = !!clienteAsaas;
       if (clienteAsaas && typeof ag.clienteId === 'string' && AGENDAMENTO_RE.test(ag.clienteId)) {
         tx.set(db.doc(`clientesAsaas/${ag.clienteId}`), { asaasCustomerId: clienteAsaas, atualizadoEm: quando });

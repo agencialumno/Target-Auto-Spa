@@ -3,6 +3,7 @@
     import logo from "$lib/assets/logo.png";
     import { authStore } from "$lib/auth.svelte";
     import { rotaInicial } from "$lib/rotas";
+    import LinksLegais from "$lib/components/LinksLegais.svelte";
     import PainelDepuracao from "$lib/components/PainelDepuracao.svelte";
     import Icone from "$lib/components/Icone.svelte";
     import ChecklistSenha from "$lib/components/ChecklistSenha.svelte";
@@ -242,6 +243,7 @@
                 Apple
             </button>
         </div>
+        <LinksLegais />
     </section>
 </main>
 

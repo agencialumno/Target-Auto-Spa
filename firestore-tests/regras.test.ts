@@ -345,6 +345,12 @@ describe('agendamentos', () => {
       await assertSucceeds(criar('ana', ag()));
     });
 
+    it('NEGA conta em exclusão (marca gravada só pela API)', async () => {
+      await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'users', 'ana'), { excluindo: true }));
+      await assertFails(criar('ana', ag()));
+      await assertFails(updateDoc(doc(como('ana'), 'users', 'ana'), { excluindo: false }));
+    });
+
     it('2 serviços: total é a soma exata', async () => {
       const itens = [
         { servicoId: 's1', nome: 'Lavagem', precoCentavos: 6500 },
