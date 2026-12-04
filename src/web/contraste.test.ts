@@ -27,7 +27,8 @@ const NA_FOLHA: [string, string][] = [
   ...CLAROS.flatMap((f): [string, string][] => [['--texto', f], ['--texto-suave', f]]),
   ['--teal-700', '--folha'], ['--teal-700', '--info-fundo'], ['--teal-700', '--card'], // links e selo neutro
   ['--ok-texto', '--ok-fundo'], ['--aviso-texto', '--aviso-fundo'], ['--white', '--erro'], // selos e alerta
-  ['--erro', '--folha'], ['--erro', '--card']
+  ['--erro', '--folha'], ['--erro', '--card'],
+  ['--texto-suave-aa', '--card'] // placeholder dos campos do login
 ];
 const NO_ESCURO: [string, string][] = [
   ...['--navy-900', '--navy-700', '--superficie'].flatMap((f): [string, string][] => [
@@ -46,6 +47,14 @@ describe('contraste AA do painel web', () => {
   });
   it.each(NO_ESCURO)('fundo escuro/dourado: %s sobre %s', (t, f) => {
     expect(razao(t, f)).toBeGreaterThanOrEqual(4.5);
+  });
+  // Texto do separador "ou" é --texto-claro-suave sobre --superficie (já na lista acima).
+  // Borda não é texto: mínimo de 3:1 para o contorno do campo sobre o card escuro
+  it('borda do campo do login se distingue do card', () => {
+    expect(razao('--card-borda', '--superficie')).toBeGreaterThanOrEqual(3);
+  });
+  it('texto do botão do Google sobre branco', () => {
+    expect(razao('--texto', '--white')).toBeGreaterThanOrEqual(4.5);
   });
   it('dourado só é cor de texto onde o fundo é escuro (nenhum no CSS próprio do painel)', () => {
     const arquivos = (readdirSync(__dirname, { recursive: true }) as string[]).filter((f) => /\.(svelte|css)$/.test(f));

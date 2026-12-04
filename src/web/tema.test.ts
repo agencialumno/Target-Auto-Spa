@@ -15,6 +15,9 @@ const estilos = arquivos(raiz)
   .filter((p) => /\.(svelte|css)$/.test(p))
   .map((p) => ({ p, css: p.endsWith('.css') ? readFileSync(p, 'utf8') : (readFileSync(p, 'utf8').match(/<style[\s\S]*?<\/style>/g) ?? []).join('\n') }));
 
+// Única exceção: o botão do Google precisa de fundo branco (marca Google), só neste componente e nesta regra
+const semExcecao = (p: string, css: string) => (p.endsWith('CartaoLogin.svelte') ? css.replace(/(\.google \{ background: )#fff;/, '$1;') : css);
+
 const appCss = readFileSync(join(__dirname, '../app.css'), 'utf8');
 
 describe('tema do painel web', () => {
@@ -23,7 +26,7 @@ describe('tema do painel web', () => {
   });
   it('não usa cor hexadecimal, rgb() nem hsl() próprios', () => {
     for (const { p, css } of estilos) {
-      expect(css.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) ?? [], p).toEqual([]);
+      expect(semExcecao(p, css).match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g) ?? [], p).toEqual([]);
     }
   });
   it('só usa variáveis que existem em app.css', () => {
