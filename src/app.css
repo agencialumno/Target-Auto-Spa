@@ -28,6 +28,7 @@
   --card-borda: #e6e9ef;
   --texto: #1b232e;
   --texto-suave: #6b7686;
+  --texto-suave-aa: #596375; /* só o painel web: 4.5:1 ou mais também sobre --card e --info-fundo */
 
   /* Fonte única, sem serifa */
   --font: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI',

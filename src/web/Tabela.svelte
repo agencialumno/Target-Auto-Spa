@@ -54,7 +54,7 @@
 {:else if carregando}
   <p class="w-aviso" role="status">Carregando...</p>
 {:else if linhas.length === 0}
-  <p class="aviso" role="status">{vazio}</p>
+  <p class="w-aviso" role="status">{vazio}</p>
 {:else}
   <div class="rolagem">
     <table>

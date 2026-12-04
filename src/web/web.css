@@ -1,4 +1,6 @@
 /* Estilos só do painel web (importado só pelo layout web). Toda cor vem das variáveis de src/app.css. */
+/* Contraste AA: na folha clara o texto suave (inclusive o das telas reaproveitadas do app) usa o tom mais escuro */
+.folha { --texto-suave: var(--texto-suave-aa); }
 .w-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-bottom: 16px; }
 .w-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); }
 .w-campo input,
