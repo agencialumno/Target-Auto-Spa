@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Login do painel web por e-mail/senha: mesmo portão de admin do Google
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+// Login do painel web por e-mail/senha, pelo portão de admin. O Google fica desligado por padrão
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { createRawSnippet, flushSync } from 'svelte';
 import '@testing-library/jest-dom/vitest';
@@ -17,6 +17,8 @@ import Entrada from './Entrada.svelte';
 
 const filho = createRawSnippet(() => ({ render: () => '<p>CONTEUDO-ADMIN</p>' }));
 const GENERICA = 'E-mail ou senha incorretos.';
+
+afterEach(() => vi.unstubAllEnvs());
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -100,11 +102,12 @@ describe('login por e-mail e senha', () => {
     await enviar();
     await enviar();
     expect(screen.getByRole('button', { name: 'Aguarde...' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Entrar com Google' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Esqueci minha senha' })).toBeDisabled();
     expect(m.entrar).toHaveBeenCalledTimes(1);
   });
 
-  it('Google ocupado também desabilita o botão Entrar', async () => {
+  it('com o Google religado: ocupado nele também desabilita o botão Entrar', async () => {
+    vi.stubEnv('VITE_LOGIN_GOOGLE', 'true');
     m.google.mockReturnValue(new Promise(() => {}));
     render(Entrada, { children: filho });
     await fireEvent.click(screen.getByRole('button', { name: 'Entrar com Google' }));

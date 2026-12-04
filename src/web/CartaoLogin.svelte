@@ -18,6 +18,9 @@
     aoRecuperar: (email: string) => void;
   } = $props();
 
+  // Login com Google desligado: só aparece com VITE_LOGIN_GOOGLE=true no ambiente do build
+  const LOGIN_GOOGLE_ATIVO = import.meta.env.VITE_LOGIN_GOOGLE === 'true';
+
   let email = $state('');
   let senha = $state('');
   let visivel = $state(false);
@@ -29,18 +32,20 @@
     <h1>Painel administrativo</h1>
     <p class="sub">Acesso restrito à administração.</p>
 
-    <button type="button" class="botao google" disabled={!!ocupado} aria-busy={ocupado === 'google'} onclick={aoGoogle}>
-      <!-- Logo "G" oficial: as quatro cores são exigência da marca Google -->
-      <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
-        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-      </svg>
-      {ocupado === 'google' ? 'Aguarde...' : 'Entrar com Google'}
-    </button>
+    {#if LOGIN_GOOGLE_ATIVO}
+      <button type="button" class="botao google" disabled={!!ocupado} aria-busy={ocupado === 'google'} onclick={aoGoogle}>
+        <!-- Logo "G" oficial: as quatro cores são exigência da marca Google -->
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+        </svg>
+        {ocupado === 'google' ? 'Aguarde...' : 'Entrar com Google'}
+      </button>
 
-    <p class="separador">ou</p>
+      <p class="separador">ou</p>
+    {/if}
 
     <form novalidate onsubmit={(e) => (e.preventDefault(), aoEntrar(email, senha))}>
       <label for="login-email">E-mail</label>
@@ -75,9 +80,9 @@
   .cartao { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; padding: 32px 28px; text-align: center; background: var(--superficie); border: 1px solid var(--superficie-borda); border-radius: var(--raio-grande); }
   .logo { width: auto; height: auto; max-width: 220px; max-height: 72px; margin-bottom: 20px; }
   h1 { font-size: 1.5rem; color: var(--texto-claro); }
-  .sub { margin: 6px 0 20px; color: var(--texto-claro-suave); font-size: 0.95rem; }
+  .sub { margin: 6px 0 24px; color: var(--texto-claro-suave); font-size: 0.95rem; }
   .botao { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 52px; border-radius: var(--raio); font-size: 1rem; font-weight: 700; }
-  /* Fundo branco: exigência da marca Google (exceção registrada em tema.test.ts) */
+  /* Só usado com o login Google ligado. Fundo branco: exigência da marca (exceção em tema.test.ts) */
   .google { background: #fff; color: var(--texto); border: 1px solid var(--card-borda); }
   .google:hover:enabled { filter: brightness(0.95); }
   .entrar { margin-top: 18px; background: var(--gold-500); color: var(--navy-900); }

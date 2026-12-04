@@ -15,7 +15,8 @@ const estilos = arquivos(raiz)
   .filter((p) => /\.(svelte|css)$/.test(p))
   .map((p) => ({ p, css: p.endsWith('.css') ? readFileSync(p, 'utf8') : (readFileSync(p, 'utf8').match(/<style[\s\S]*?<\/style>/g) ?? []).join('\n') }));
 
-// Única exceção: o botão do Google precisa de fundo branco (marca Google), só neste componente e nesta regra
+// Única exceção: o botão do Google (desligado por padrão, atrás de VITE_LOGIN_GOOGLE) precisa de fundo
+// branco por exigência da marca; vale só neste componente e nesta regra
 const semExcecao = (p: string, css: string) => (p.endsWith('CartaoLogin.svelte') ? css.replace(/(\.google \{ background: )#fff;/, '$1;') : css);
 
 const appCss = readFileSync(join(__dirname, '../app.css'), 'utf8');

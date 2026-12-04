@@ -23,8 +23,9 @@ Nada foi publicado: sem deploy de API, regras ou índices.
 
 ## 2. Login na web
 
-- **Google:** popup (`signInWithPopup` com `browserPopupRedirectResolver` passado **na chamada**). O `auth` do app continua criado sem resolver (o WebView do Tauri trava com ele), então nada muda para o celular. Redirecionamento é pior (perde estado, problemas com cookies de terceiros); popup é o padrão. Código: `src/lib/web/auth-web.ts`.
-- **E-mail e senha:** fora do web (decisão: só Google), o que reduz a superfície de força bruta de senha.
+- **E-mail e senha (único método na tela):** `authStore.entrar`, o mesmo do app. A conta admin precisa ter senha no Firebase Authentication (provedor E-mail/senha ativo).
+- **Google (desligado):** o código continua (`entrarComGoogleWeb` em `src/lib/web/auth-web.ts`, popup com `browserPopupRedirectResolver` na chamada). Para religar, definir `VITE_LOGIN_GOOGLE=true` no ambiente do build (variável do projeto Web na Vercel) e publicar de novo.
+- **Força bruta:** com login por senha, a proteção é a do Firebase Auth (ver o limite de tentativas abaixo).
 - **Só admin entra:** na tela de login, depois que o perfil carrega, `decidirAcesso` (`src/lib/web/acesso-admin.ts`) decide. Qualquer outro papel, ou Google sem cadastro (sem perfil), vê "Acesso negado" e é **desconectado** na hora. O web nunca cria perfil (não chama o cadastro).
 - **Onde o papel é verificado (três camadas):**
   1. Cliente: `decidirAcesso` no login e `GuardaPapel papel="admin"` em todo `/admin` (já existe).
@@ -124,7 +125,7 @@ Importante: o projeto da API **não deve ser alterado** em nada no painel.
 
 ## 8. Decisões
 
-Já decididas por você: mesmo código com modo web; prefixo `/admin` com a raiz redirecionando para `/admin`; login só com Google; HSTS `max-age=31536000` sem `preload` e sem `includeSubDomains`; custom claim e chave de API separada ficam para depois; configuração do Firebase continua no código; índice de funcionário no arquivo (sem implantar); CORS no código (sem deploy).
+Já decididas por você: mesmo código com modo web; prefixo `/admin` com a raiz redirecionando para `/admin`; login só com Google (revisto no lote 9-web-3: só e-mail e senha); HSTS `max-age=31536000` sem `preload` e sem `includeSubDomains`; custom claim e chave de API separada ficam para depois; configuração do Firebase continua no código; índice de funcionário no arquivo (sem implantar); CORS no código (sem deploy).
 
 Ainda abertas:
 1. O projeto Web com Root Directory `web-admin` funciona na primeira tentativa? Só o primeiro preview mostra (ver "sem certeza" na seção 6).
@@ -134,7 +135,7 @@ Ainda abertas:
 
 - `scripts/web-admin/dist.mjs` e `npm run build:web` (saída em `web-admin/dist/`, ignorada pelo git).
 - `svelte.config.js` e `vite.config.js`: modo web só com `BUILD_WEB_ADMIN=1`.
-- `src/web/`: rotas web (raiz redireciona para `/admin`), `Entrada.svelte` (login Google, verificação de papel, "acesso negado" com desconexão), stub do Tauri.
+- `src/web/`: rotas web (raiz redireciona para `/admin`), `Entrada.svelte` (login, verificação de papel, "acesso negado" com desconexão), stub do Tauri.
 - `src/lib/web/`: `acesso-admin.ts` (com teste) e `auth-web.ts`.
 - `web-admin/vercel.json`: configuração e cabeçalhos do projeto Web (não há `vercel.json` na raiz).
 - `firestore.indexes.json`: índice `agendamentos (funcionarioId, status, inicio desc)` adicionado (não implantado).
@@ -181,8 +182,8 @@ Regras: o admin já lê `chats` e `chats/{id}/mensagens` (`souAdmin()` nas regra
 
 O painel web usa a mesma identidade do app, adaptada a tela larga. Nenhuma cor própria: tudo vem das variáveis de `src/app.css` (o teste `src/web/tema.test.ts` falha se aparecer `#hex`, `rgb()` ou `hsl()` em qualquer CSS do painel, ou variável que não exista).
 
-- **Login** (`CartaoLogin.svelte`): fundo `linear-gradient(160deg, --navy-900, --navy-700)`, card de até 400px em `--superficie`, logo oficial limitado a 220x72px. Na ordem: título, botão **Entrar com Google** no padrão da marca (fundo branco e "G" de quatro cores; única exceção de cor fixa, registrada em `tema.test.ts`), separador "ou", campos E-mail e Senha (com botão de mostrar a senha), botão **Entrar** dourado, "Esqueci minha senha" e mensagens.
-- **E-mail e senha**: alternativa ao Google, usando o mesmo `authStore.entrar` do app e o mesmo portão de admin. Erro de credencial é genérico; a recuperação de senha responde sempre "Se o e-mail estiver cadastrado, enviamos as instruções." (só a falta de rede é informada). A conta precisa ter senha no Firebase Authentication (provedor E-mail/senha); conta que só usa Google pode definir uma pela recuperação.
+- **Login** (`CartaoLogin.svelte`): fundo `linear-gradient(160deg, --navy-900, --navy-700)`, card de até 400px em `--superficie` centralizado na tela, logo oficial limitado a 220x72px. Na ordem: título, campos E-mail e Senha (com botão de mostrar a senha), botão **Entrar** dourado, "Esqueci minha senha" e mensagens. Com `VITE_LOGIN_GOOGLE=true` voltam o botão do Google (padrão da marca; única exceção de cor fixa, em `tema.test.ts`) e o separador "ou".
+- **E-mail e senha**: mesmo portão de admin (`decidirAcesso`). Erro de credencial é genérico; a recuperação de senha responde sempre "Se o e-mail estiver cadastrado, enviamos as instruções." (só a falta de rede é informada). Quem só usava Google pode tentar definir uma senha pela recuperação.
 - **Perfil depois do usuário**: o `authStore` publica o usuário antes de ler o perfil. A `Entrada` espera o perfil e só nega se ele não for admin ou se o documento `users/{uid}` não existir.
 - **Moldura** (`Shell.svelte`): barra lateral `--navy-900` com símbolo + nome, item ativo `--gold-500`/`--navy-900`, hover `--superficie`, rodapé com usuário e Sair. Conteúdo sobre o mesmo gradiente do app, com a "folha" clara (`TelaWeb.svelte` para as telas novas; as telas reaproveitadas do app já trazem a sua).
 - **Tabelas** (`Tabela.svelte`) e telas: cabeçalho `--card`, zebra `--info-fundo`, hover `--card`, selos ok/aviso/erro com `--ok-*`, `--aviso-*`, `--erro`; classes compartilhadas em `src/web/web.css` (só carregado na web).
