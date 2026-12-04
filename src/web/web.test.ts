@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import '@testing-library/jest-dom/vitest';
@@ -27,6 +27,8 @@ import Entrada from './Entrada.svelte';
 import Mensagens from './telas/Mensagens.svelte';
 
 const filho = createRawSnippet(() => ({ render: () => '<p>CONTEUDO-ADMIN</p>' }));
+
+afterEach(() => vi.unstubAllEnvs());
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -97,10 +99,11 @@ describe('Entrada (acesso ao painel web)', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 
-  it('sem sessão mostra só o botão do Google', () => {
+  it('sem sessão mostra só o formulário de e-mail e senha', () => {
     render(Entrada, { children: filho });
     expect(screen.queryByText('CONTEUDO-ADMIN')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Entrar com Google' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Google/ })).not.toBeInTheDocument();
   });
 });
 
@@ -133,15 +136,28 @@ describe('Mensagens (somente leitura)', () => {
 import CartaoLogin from './CartaoLogin.svelte';
 
 describe('Tela de login (identidade visual)', () => {
-  it('mostra o logo oficial, o botão do Google e o botão dourado Entrar', () => {
-    render(CartaoLogin, { aoGoogle: vi.fn(), aoEntrar: vi.fn(), aoRecuperar: vi.fn() });
+  const props = () => ({ aoGoogle: vi.fn(), aoEntrar: vi.fn(), aoRecuperar: vi.fn() });
+
+  it('mostra o logo oficial e o botão dourado Entrar, sem nada do Google', () => {
+    const { container } = render(CartaoLogin, props());
     expect(screen.getByRole('img', { name: 'Grupo Target Auto Spa' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Painel administrativo' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Entrar com Google' })).toHaveClass('google');
     expect(screen.getByRole('button', { name: 'Entrar' })).toHaveClass('entrar');
+    expect(container.textContent).not.toContain('Google');
+    expect(container.querySelector('.google, .separador, path[fill="#4285F4"]')).toBeNull();
+  });
+  it('com VITE_LOGIN_GOOGLE=true o botão e o separador voltam', async () => {
+    vi.stubEnv('VITE_LOGIN_GOOGLE', 'true');
+    const p = props();
+    const { container } = render(CartaoLogin, p);
+    const botao = screen.getByRole('button', { name: 'Entrar com Google' });
+    expect(botao).toHaveClass('google');
+    expect(container.querySelector('.separador')).not.toBeNull();
+    await fireEvent.click(botao);
+    expect(p.aoGoogle).toHaveBeenCalled();
   });
   it('ocupado: botão desabilitado com "Aguarde..."; erro aparece como alerta', () => {
-    render(CartaoLogin, { aoGoogle: vi.fn(), aoEntrar: vi.fn(), aoRecuperar: vi.fn(), ocupado: 'google', erro: 'Falhou' });
+    render(CartaoLogin, { ...props(), ocupado: 'senha', erro: 'Falhou' });
     expect(screen.getByRole('button', { name: 'Aguarde...' })).toBeDisabled();
     expect(screen.getByRole('alert')).toHaveTextContent('Falhou');
   });
