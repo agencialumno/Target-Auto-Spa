@@ -1,9 +1,11 @@
 <script lang="ts">
   // "Excluir minha conta": aviso do que acontece e depois confirmação (EXCLUIR + identidade)
   import { goto } from '$app/navigation';
+  import { app } from '$lib/app.svelte';
+  import { nomesItens, resumoExclusao } from '$lib/agendamentos';
   import { authStore } from '$lib/auth.svelte';
   import { reserva } from '$lib/reserva.svelte';
-  import { excluirMinhaConta, PALAVRA } from '$lib/excluir-conta';
+  import { excluirMinhaConta, MENSAGEM_PAGO, PALAVRA } from '$lib/excluir-conta';
 
   let etapa = $state<'fechado' | 'aviso' | 'confirmar'>('fechado');
   let palavra = $state('');
@@ -12,7 +14,10 @@
   let erro = $state('');
 
   const metodo = $derived(etapa === 'confirmar' ? authStore.metodoReautenticacao() : 'senha');
-  const pronto = $derived(palavra.trim().toUpperCase() === PALAVRA && (metodo !== 'senha' || !!senha));
+  const resumo = $derived(resumoExclusao(app.agendamentos));
+  const bloqueado = $derived(resumo.pagos.length > 0);
+  const pronto = $derived(!bloqueado && palavra.trim().toUpperCase() === PALAVRA && (metodo !== 'senha' || !!senha));
+  const dia = (d: string) => d.split('-').reverse().join('/');
 
   function fechar() {
     etapa = 'fechado';
@@ -36,6 +41,24 @@
   }
 </script>
 
+{#snippet futuros()}
+  {#if bloqueado}
+    <p class="erro" role="alert">{MENSAGEM_PAGO}</p>
+    <ul aria-label="Serviços pagos agendados">
+      {#each resumo.pagos as a (a.id)}<li><a href={`/cliente/agendamentos/${a.id}`}>{dia(a.data)} às {a.hora} · {nomesItens(a.itens)}</a></li>{/each}
+    </ul>
+  {:else if !app.carregado}
+    <p>Conferindo seus agendamentos...</p>
+  {:else if resumo.cancelados.length === 0}
+    <p>Nenhum agendamento futuro será cancelado.</p>
+  {:else}
+    <p><strong>{resumo.cancelados.length === 1 ? '1 agendamento futuro será cancelado' : `${resumo.cancelados.length} agendamentos futuros serão cancelados`}:</strong></p>
+    <ul aria-label="Agendamentos que serão cancelados">
+      {#each resumo.cancelados as a (a.id)}<li>{dia(a.data)} às {a.hora} · {nomesItens(a.itens)}</li>{/each}
+    </ul>
+  {/if}
+{/snippet}
+
 {#if etapa === 'fechado'}
   <button type="button" class="abrir card" onclick={() => (etapa = 'aviso')}>Excluir minha conta</button>
 {:else if etapa === 'aviso'}
@@ -43,18 +66,20 @@
     <h3>O que acontece ao excluir</h3>
     <ul>
       <li>Seu acesso, seu perfil, suas conversas e as fotos dos seus atendimentos são apagados.</li>
-      <li>Agendamentos futuros são cancelados e cobranças em aberto são canceladas.</li>
-      <li><strong>Valores já pagos não são reembolsados automaticamente.</strong></li>
+      <li>Agendamentos futuros não pagos e cobranças em aberto são cancelados.</li>
+      <li>Com serviço pago ainda por fazer, a conta não pode ser excluída.</li>
       <li>Registros de serviços e pagamentos são mantidos sem os seus dados pessoais, por obrigação fiscal e legal.</li>
       <li>Não é possível desfazer.</li>
     </ul>
+    {@render futuros()}
     <div class="botoes">
       <button type="button" class="btn-secundario" onclick={fechar}>Cancelar</button>
-      <button type="button" class="btn-secundario perigo" onclick={() => (etapa = 'confirmar')}>Continuar</button>
+      <button type="button" class="btn-secundario perigo" disabled={bloqueado} onclick={() => (etapa = 'confirmar')}>Continuar</button>
     </div>
   </div>
 {:else}
   <form class="caixa card" onsubmit={excluir}>
+    {@render futuros()}
     <label>
       <span>Digite {PALAVRA} para confirmar</span>
       <input bind:value={palavra} autocapitalize="characters" autocomplete="off" />

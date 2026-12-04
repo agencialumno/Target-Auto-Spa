@@ -18,17 +18,19 @@ No app: Perfil → Conta → **Excluir minha conta** (também na tela de escolha
 
 | Dado | O que acontece |
 |---|---|
-| Agendamentos futuros em aberto | cancelados; todas as vagas liberadas |
-| Cobranças pendentes | Checkout cancelado no Asaas; **sem reembolso automático** (inclusive de agendamento já pago) |
+| Agendamento futuro **pago** | **a exclusão é recusada**: "Você tem serviço pago agendado. Cancele pelo app ou fale com o gerente antes de excluir a conta." |
+| Agendamentos futuros em aberto, não pagos | cancelados; todas as vagas liberadas (a tela lista antes de confirmar) |
+| Cobranças pendentes | Checkout cancelado no Asaas; **sem reembolso automático** |
 | Fotos do checklist | apagadas do Storage |
-| Chat | **apagado por inteiro** (decisão: a conversa é do cliente com o gerente e o texto livre pode ter dado pessoal; nada ali é obrigação fiscal) |
+| Chat | **apagado por inteiro**, incluindo as respostas do gerente (decisão: a conversa é do cliente com o gerente e o texto livre pode ter dado pessoal; nada ali é obrigação fiscal) |
 | Agendamentos (todos) | mantidos com valores, datas e status; nome vira "Usuário excluído"; placa, modelo, observações, comentário da avaliação, fotos e link de pagamento saem |
-| `clientesAsaas`, `users/{uid}`, login | apagados (login por último) |
+| `clientesAsaas` (só o vínculo no nosso banco), `users/{uid}`, login | apagados (login por último) |
+| Cadastro de cliente **no Asaas** | **mantido por obrigação fiscal** |
 | Registro | `atividades`: `conta_excluida`, só o uid |
 
 Se algo falhar no meio, o login continua e basta repetir. Nesse intervalo a conta não consegue agendar. Contas gerente, admin e funcionário são recusadas.
 
-Não é apagado: o cadastro que o **Asaas** mantém (tratar com o Asaas se pedirem) e e-mails que a empresa tenha recebido.
+Não é apagado: o cadastro de cliente no **Asaas** (obrigação fiscal; confirmar o prazo com o contador) e e-mails que a empresa tenha recebido.
 
 ## 3. Conta demo para a revisão
 
@@ -47,7 +49,8 @@ Não é apagado: o cadastro que o **Asaas** mantém (tratar com o Asaas se pedir
 | Dado (categoria Apple) | Ligado à identidade | Finalidade |
 |---|---|---|
 | Nome, e-mail (Contact Info) | Sim | funcionamento do app |
-| Telefone, endereço, CPF (se pedidos pelo Asaas na página externa) | Sim | pagamento. Confirmar no checkout se precisa declarar |
+| Telefone (pedido pelo Asaas na página de pagamento) | Sim | pagamento; declarado também no manifesto do iOS |
+| Endereço e CPF (se pedidos pelo Asaas) | Sim | pagamento. Conferir o checkout e declarar se forem pedidos |
 | Fotos (User Content) | Sim | funcionamento (checklist) |
 | Mensagens do chat (User Content) | Sim | funcionamento / suporte |
 | Placa, modelo, observações, avaliações (Other User Content) | Sim | funcionamento |
@@ -56,17 +59,20 @@ Não é apagado: o cadastro que o **Asaas** mantém (tratar com o Asaas se pedir
 | Informações de pagamento (cartão) | não coletado pelo app (digitado no Asaas) | |
 | Localização, contatos, ID de publicidade, diagnóstico | não coletado | |
 
+Ao excluir a conta: o chat é apagado por inteiro; o cadastro de cliente no Asaas é mantido por obrigação fiscal.
+
 ## 5. Google Play: Data Safety (rascunho)
 
 - Coleta dados: sim. Compartilha com terceiros: o Asaas recebe os itens da compra; Firebase/Google e Vercel atuam como prestadores de serviço.
 - Tipos: nome, e-mail, ID do usuário; histórico de compras; fotos; mensagens no app; outro conteúdo (placa, observações, avaliações). Todos para funcionamento do app e gestão da conta, obrigatórios para usar o serviço.
 - Criptografia em trânsito: **sim** (HTTPS; `usesCleartextTraffic=false` na release).
+- Retenção após a exclusão (declarar): o chat é apagado por inteiro; registros de serviços e pagamentos ficam anonimizados; o cadastro de cliente no Asaas é mantido por obrigação fiscal.
 - Exclusão: **sim**, no app e por pedido em `https://admin.targetautospa.com.br/privacidade#excluir` (usar como "URL de exclusão de conta").
 
 ## 6. Textos da loja
 
 **Notas para a revisão** (preencher e-mail; informar a senha só no campo próprio da loja):
-> O app é para clientes de condomínios atendidos. Entre com e-mail e senha: demo@SEUDOMINIO (senha no campo de login). A conta já está no "Condomínio Demo". Para testar: Agendar → escolher serviço, data e horário → pagar no navegador com o cartão de teste 4444 4444 4444 4444 (ambiente de testes, sem cobrança) → voltar ao app. Exclusão de conta: aba Perfil → Conta → "Excluir minha conta". O pagamento é de serviço presencial no veículo, por isso não usa compra dentro do app.
+> O app é para clientes de condomínios atendidos. Entre com e-mail e senha: demo@SEUDOMINIO (senha no campo de login). A conta já está no "Condomínio Demo". Para testar: Agendar → escolher serviço, data e horário → pagar no navegador com o cartão de teste 4444 4444 4444 4444 (ambiente de testes, sem cobrança) → voltar ao app. Exclusão de conta: aba Perfil → Conta → "Excluir minha conta" (se houver um serviço pago agendado no teste, abra-o em Agendamentos e toque em "Cancelar agendamento" antes). O pagamento é de serviço presencial no veículo, por isso não usa compra dentro do app.
 
 **Descrição curta** (até 80): Agende lavagem e cuidados com seu carro no seu condomínio.
 
@@ -94,14 +100,15 @@ Não é apagado: o cadastro que o **Asaas** mantém (tratar com o Asaas se pedir
 - [ ] Ícone 1024x1024 sem transparência (Apple).
 - [ ] URLs de privacidade e suporte no ar.
 - [ ] Questionários: classificação etária, público-alvo, anúncios (não), criptografia (isenta), Data Safety, App Privacy.
-- [ ] Manifesto de privacidade do iOS (`PrivacyInfo.xcprivacy`): **não há no repositório**; verificar o aviso do App Store Connect no próximo envio.
+- [ ] Manifesto de privacidade do iOS: incluído (seção 9); conferir se o App Store Connect não envia aviso no próximo envio.
+- [ ] Android: o `versionCode` sai fixo (1000, versão 0.1.0). Subir a versão em `tauri.conf.json` a cada envio ao Play, ou automatizar.
 - [ ] Login com Google no Android (SHA-1; ver abaixo).
 - [ ] Asaas em produção e testado com valor real.
 - [ ] Teste da exclusão de conta num aparelho (senha, Google e Apple).
 
 ## 8. Login social e permissões (estado do código em 04/12/2026)
 
-- O app oferece **Google e Apple** (e e-mail/senha). No iOS os dois são nativos, o que atende à diretriz 4.8. No Android o botão da Apple também aparece e só responde com a mensagem de que é do iPhone: recomenda-se escondê-lo antes da loja.
+- O app oferece **Google e Apple** (e e-mail/senha). No iOS os dois são nativos, o que atende à diretriz 4.8. O botão da Apple só aparece no iOS.
 - **Google no Android**, no console:
   1. Play Console → Configuração → Integridade do app → Assinatura: copiar o SHA-1 da **chave de assinatura do app** e o da **chave de upload**.
   2. Google Cloud (projeto 922031193937) → APIs e serviços → Credenciais → criar **ID do cliente OAuth → Android**, pacote `br.com.lumno.targetautospa`, um para cada SHA-1.
@@ -116,7 +123,24 @@ Não é apagado: o cadastro que o **Asaas** mantém (tratar com o Asaas se pedir
 | iOS | Câmera | sim (`NSCameraUsageDescription`) |
 | iOS | Fotos | sim (`NSPhotoLibraryUsageDescription`) |
 | iOS | Notificações, localização | não usa (avisos são internos do app) |
-| Android | `INTERNET` | não exige texto |
-| Android | Câmera, fotos, notificações | não declaradas; a foto usa o seletor do sistema |
+| Android | `INTERNET`, `ACCESS_NETWORK_STATE` | permissões normais: sem pedido ao usuário e sem texto |
+| Android | `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | interna do AndroidX; nada a justificar |
+| Android | Câmera, fotos, notificações, localização | não declaradas; a foto usa o seletor do sistema |
 
-  O manifesto final do Android (com o que os plugins acrescentam) não foi inspecionado: conferir no Play Console após o upload. A foto no Android precisa ser testada em aparelho.
+  Lido do manifesto **final** do APK da release da `main` de 04/12/2026 (targetSdk 36). O workflow Android agora imprime as permissões a cada release. A foto no Android precisa ser testada em aparelho.
+
+## 9. Manifesto de privacidade do iOS
+
+Arquivo: `src-tauri/PrivacyInfo.xcprivacy`. O projeto iOS é gerado no CI, então `.github/scripts/incluir-privacidade-ios.py` copia o arquivo e o declara como recurso; o release falha se ele não estiver no `.ipa`.
+
+- Rastreamento: não; nenhum domínio de rastreamento.
+- Dados (ligados à identidade, só para o funcionamento): nome, e-mail, telefone, ID do usuário, fotos, histórico de compras, outro conteúdo do usuário (chat, placa, observações, avaliações).
+
+| API "required reason" | Quem usa | Motivo |
+|---|---|---|
+| File timestamp | biblioteca padrão do Rust e dependências (`stat` em arquivos do próprio app) | C617.1 |
+| UserDefaults | `SimpleGoogleSignIn` (plugin do Google; traz manifesto próprio) | CA92.1 |
+| System boot time | não encontrado no código do Tauri e plugins | não declarado |
+| Disk space | não encontrado | não declarado |
+
+Base: leitura do código-fonte. O workflow "iOS manifesto de privacidade" lista os símbolos do binário do simulador: se aparecer outra API, declarar aqui e no arquivo.

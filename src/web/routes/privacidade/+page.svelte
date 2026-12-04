@@ -41,7 +41,7 @@
   <p>O aplicativo não usa ferramentas de publicidade, de análise de uso (analytics) nem de rastreamento. Usa o armazenamento do próprio aparelho ou navegador para manter a sessão iniciada e guardar notificações internas.</p>
 
   <h2>6. Retenção</h2>
-  <p>Os dados ficam enquanto a conta existir. Na exclusão, perfil, acesso, conversas e fotos são apagados. Registros de serviços e pagamentos são mantidos sem os dados que identificam você, pelo prazo exigido pela legislação fiscal e civil. O Asaas mantém os dados que coletou conforme a política e as obrigações dele.</p>
+  <p>Os dados ficam enquanto a conta existir. Na exclusão, perfil, acesso e fotos são apagados, e o chat é apagado por inteiro (todas as mensagens, suas e do gerente). Registros de serviços e pagamentos são mantidos sem os dados que identificam você, pelo prazo exigido pela legislação fiscal e civil. O cadastro de cliente no Asaas, com os dados informados na página de pagamento, é mantido por obrigação fiscal, pelo prazo legal.</p>
 
   <h2>7. Seus direitos</h2>
   <p>Você pode pedir confirmação e acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informações sobre compartilhamento, revisão e revogação de consentimento, além de reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
@@ -51,7 +51,7 @@
     <li><strong>No aplicativo:</strong> Perfil → Conta → “Excluir minha conta”.</li>
     <li><strong>Por e-mail:</strong> escreva para <a href={`mailto:${e.EMPRESA_EMAIL_CONTATO}?subject=Excluir%20minha%20conta`}>{e.EMPRESA_EMAIL_CONTATO}</a> a partir do e-mail cadastrado.</li>
   </ul>
-  <p>Agendamentos futuros são cancelados e não há reembolso automático de valores já pagos; pedidos de reembolso são tratados pelo contato acima. Contas da equipe são excluídas pela administração.</p>
+  <p>Agendamentos futuros não pagos são cancelados. Com serviço pago ainda por fazer, a conta só pode ser excluída depois de cancelá-lo no aplicativo ou falar com o gerente; não há reembolso automático. Ao excluir, o chat é apagado por inteiro e o cadastro de cliente no Asaas é mantido por obrigação fiscal. Contas da equipe são excluídas pela administração.</p>
 
   <h2>9. Segurança</h2>
   <p>A comunicação é criptografada (HTTPS) e o acesso aos dados é restrito por regras de permissão.</p>

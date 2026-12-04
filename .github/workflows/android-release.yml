@@ -131,6 +131,8 @@ jobs:
           test -n "$APK" || { echo '::error::.apk não gerado'; exit 1; }
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | grep -E "^package:" | sed -E "s/ platformBuildVersion.*//"
+          echo "== Permissões efetivas (depois dos plugins)"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump permissions "$APK"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
