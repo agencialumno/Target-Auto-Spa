@@ -260,3 +260,16 @@ describe('toque no card abre a tela do usuário', () => {
     expect(screen.queryByRole('button', { name: /Detalhes de/ })).not.toBeInTheDocument();
   });
 });
+
+describe('remover usuário', () => {
+  it('avisa que os agendamentos futuros serão cancelados e mostra o aviso de reembolso manual do servidor', async () => {
+    m.chamarApi.mockResolvedValue({ ok: true, canceladas: 1, pagosParaReembolso: 1, aviso: '1 agendamento pago foi cancelado: faça o reembolso manualmente no Asaas.' });
+    await abrir();
+    await fireEvent.click(screen.getByRole('button', { name: /Remover.*Ana|Ana.*Remover/ }));
+    const dialogo = screen.getByRole('dialog');
+    expect(dialogo).toHaveTextContent('agendamentos futuros em aberto são cancelados');
+    await fireEvent.click(within(dialogo).getByRole('button', { name: 'Remover' }));
+    await waitFor(() => expect(m.chamarApi).toHaveBeenCalledWith('remover', { uid: 'c1' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('reembolso manualmente no Asaas');
+  });
+});

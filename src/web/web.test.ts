@@ -8,7 +8,8 @@ const m = vi.hoisted(() => ({
   auth: { carregando: false, usuario: null as unknown, perfil: null as unknown },
   sairWeb: vi.fn(),
   conversas: vi.fn(),
-  mensagens: vi.fn()
+  mensagens: vi.fn(),
+  cancelarClique: vi.fn()
 }));
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -160,5 +161,16 @@ describe('Tela de login (identidade visual)', () => {
     render(CartaoLogin, { ...props(), ocupado: 'senha', erro: 'Falhou' });
     expect(screen.getByRole('button', { name: 'Aguarde...' })).toBeDisabled();
     expect(screen.getByRole('alert')).toHaveTextContent('Falhou');
+  });
+});
+
+describe('Agendamentos (web): cancelar', () => {
+  it('coluna Ação: botão só nas linhas que podem ser canceladas', () => {
+    const colunas: Coluna<{ id: string; status: string }>[] = [
+      { id: 'id', titulo: 'Id', texto: (l) => l.id },
+      { id: 'acao', titulo: 'Ação', texto: () => '', acao: { rotulo: (l) => (l.status === 'agendado' ? 'Cancelar' : null), aoClicar: m.cancelarClique } }
+    ];
+    render(Tabela as any, { colunas, linhas: [{ id: 'a', status: 'agendado' }, { id: 'b', status: 'finalizado' }] });
+    expect(screen.getAllByRole('button', { name: 'Cancelar' })).toHaveLength(1);
   });
 });

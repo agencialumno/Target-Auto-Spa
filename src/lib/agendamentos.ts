@@ -264,3 +264,15 @@ export function resumoExclusao(ags: Agendamento[], agora: number = Date.now()) {
     cancelados: futuros.filter((a) => a.status === 'agendado' && a.pagamento?.status !== 'pago')
   };
 }
+
+// Cancelamento (a API decide de verdade pelo papel gravado no banco; aqui só se esconde o botão).
+// Cliente cancela "agendado"; gerente e admin também "em_andamento". Funcionário não cancela.
+export const AVISO_PAGO = 'Agendamento pago: faça o reembolso manualmente no Asaas.';
+export const MOTIVO_MAX = 200;
+
+export function podeCancelar(ag: Pick<Agendamento, 'status'> | undefined, papel: string | undefined): boolean {
+  if (!ag) return false;
+  if (papel === 'admin' || papel === 'gerente') return ag.status === 'agendado' || ag.status === 'em_andamento';
+  if (papel === 'cliente') return ag.status === 'agendado';
+  return false;
+}

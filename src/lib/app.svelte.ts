@@ -533,15 +533,12 @@ class App {
     );
   }
 
-  // Cancela e libera a vaga no mesmo batch
-  async cancelar(id: string) {
-    const ag = this.agendamentos.find((a) => a.id === id);
-    const lote = writeBatch(db);
-    lote.update(doc(db, 'agendamentos', id), { status: 'cancelado', atualizadoEm: serverTimestamp() });
-    // Reservas novas seguram várias vagas de 30 min: libera todas (as regras de delete valem para cada uma)
-    for (const v of ag?.vagasIds?.length ? ag.vagasIds : ag?.vagaId ? [ag.vagaId] : []) lote.delete(doc(db, 'ocupacao', v));
-    await lote.commit();
-    if (ag) void registrarAtividade({ acao: 'status_agendamento', alvoId: id, antes: { status: ag.status }, depois: { status: 'cancelado' } }, this.sessao?.role);
+  // Cancela pelo servidor (/api/agendamentos/cancelar): ele encerra a cobrança aberta, libera TODAS as vagas
+  // e registra a atividade. O papel é decidido lá, pelo perfil gravado no banco. Builds antigos ainda cancelam
+  // direto no Firestore (as regras continuam aceitando). Devolve o aviso de reembolso manual, se o serviço estava pago.
+  async cancelar(id: string, motivo?: string): Promise<{ aviso?: string; pago: boolean }> {
+    const r = await chamarApi('cancelar', { agendamentoId: id, ...(motivo?.trim() ? { motivo: motivo.trim() } : {}) }, 'agendamentos');
+    return { pago: r?.pago === true, ...(typeof r?.aviso === 'string' ? { aviso: r.aviso } : {}) };
   }
 
   fotosFeitas(ag: Agendamento, fase: Fase) {

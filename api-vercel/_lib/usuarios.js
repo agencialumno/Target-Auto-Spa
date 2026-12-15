@@ -3,11 +3,14 @@
 // o que permite testar com objetos falsos.
 
 import { registrarAtividade } from './atividades.js';
+import { cancelarNoServidor } from './cancelamento.js';
 
 export const PAPEIS = ['cliente', 'gerente', 'funcionario', 'admin'];
 
 // O insulfilm não é um papel: é um funcionário com especialidade (gravada só por aqui, nunca pelo cliente)
 export const ESPECIALIDADES = ['insulfilm'];
+
+const MOTIVO_REMOCAO = 'Conta removida pelo administrador';
 
 export class ErroHttp extends Error {
   constructor(status, mensagem) {
@@ -152,6 +155,27 @@ export async function removerUsuario(deps, authorization, corpo) {
     }
   }
 
+  // Antes de apagar o acesso: cancela os agendamentos futuros em aberto e libera as vagas (mesma lógica do
+  // cancelamento). Cada passo pode ser repetido: se algo falhar, o usuário continua cadastrado e o admin tenta de novo.
+  const agora = (deps.agora ?? (() => new Date()))();
+  if (alvo.exists) await db.doc(`users/${uid}`).update({ excluindo: true }); // não agenda mais enquanto isso
+  const lista = (await db.collection('agendamentos').where('clienteId', '==', uid).get()).docs;
+  let canceladas = 0;
+  let pagos = 0;
+  for (const d of lista) {
+    const ag = d.data();
+    const inicio = ag.inicio?.toDate ? ag.inicio.toDate() : ag.inicio;
+    const futuroAberto = ag.status === 'agendado' && inicio instanceof Date && inicio > agora;
+    // Cancelados também passam: limpa vaga que tenha sobrado
+    if (!futuroAberto && ag.status !== 'cancelado') continue;
+    const r = await cancelarNoServidor(deps, d.id, { ator: { uid: adminUid, role: 'admin' }, motivo: MOTIVO_REMOCAO, agora });
+    // Numa nova tentativa, os já cancelados por esta remoção continuam contando (o aviso não se perde)
+    if (!r.jaCancelado || ag.motivoCancelamento === MOTIVO_REMOCAO) {
+      canceladas++;
+      if (r.pago) pagos++;
+    }
+  }
+
   try {
     await auth.deleteUser(uid);
   } catch (e) {
@@ -172,7 +196,14 @@ export async function removerUsuario(deps, authorization, corpo) {
     antes: perfilAntes
   });
 
-  return { ok: true };
+  return {
+    ok: true,
+    canceladas,
+    pagosParaReembolso: pagos,
+    ...(pagos
+      ? { aviso: `${pagos === 1 ? '1 agendamento pago foi cancelado' : `${pagos} agendamentos pagos foram cancelados`}: faça o reembolso manualmente no Asaas.` }
+      : {})
+  };
 }
 
 // Troca (ou remove) o condomínio de um cliente ou gerente. O próprio usuário só define o condomínio

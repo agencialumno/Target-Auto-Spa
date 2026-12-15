@@ -59,9 +59,13 @@ function criarDeps({ papeis = {}, falhaGravar = false, tokenInvalido = false } =
         }
       };
     },
-    collection() {
+    collection(nome) {
       return {
-        where: () => ({
+        where: (campo, _op, valor) => ({
+          async get() {
+            const lista = [...docs.entries()].filter(([k, v]) => k.startsWith(`${nome}/`) && v[campo] === valor);
+            return { docs: lista.map(([k, v]) => ({ id: k.split('/').pop(), data: () => v })) };
+          },
           count: () => ({
             async get() {
               const n = [...docs.values()].filter((d) => d.role === 'admin').length;

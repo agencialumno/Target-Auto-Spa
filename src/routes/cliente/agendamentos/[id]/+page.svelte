@@ -56,7 +56,7 @@
     try {
       await app.cancelar(ag.id);
     } catch (e) {
-      erro = `Não foi possível cancelar (${(e as { code?: string })?.code ?? 'erro'}).`;
+      erro = e instanceof Error && e.message ? e.message : 'Não foi possível cancelar. Tente novamente.';
     } finally {
       cancelando = false;
     }

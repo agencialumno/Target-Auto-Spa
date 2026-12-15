@@ -77,7 +77,7 @@
           <tr>
             {#each colunas as c (c.id)}
               <td class:dir={c.alinhar === 'dir'}>
-                {#if c.link}<a href={c.link(r)}>{c.texto(r)}</a>{:else if c.selo}<span class={`w-selo ${c.selo(r)}`}>{c.texto(r)}</span>{:else}{c.texto(r)}{/if}
+                {#if c.acao}{@const rotulo = c.acao.rotulo(r)}{#if rotulo}<button type="button" class="w-btn" onclick={() => c.acao?.aoClicar(r)}>{rotulo}</button>{/if}{:else if c.link}<a href={c.link(r)}>{c.texto(r)}</a>{:else if c.selo}<span class={`w-selo ${c.selo(r)}`}>{c.texto(r)}</span>{:else}{c.texto(r)}{/if}
               </td>
             {/each}
           </tr>

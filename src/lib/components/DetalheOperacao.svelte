@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icone from './Icone.svelte';
   import Checklist360 from './Checklist360.svelte';
+  import CancelarAgendamento from './CancelarAgendamento.svelte';
   import { app, ordemStatus, rotuloStatus } from '$lib/app.svelte';
   import { brlCentavos, nomesItens } from '$lib/agendamentos';
   import { dataExtensa } from '$lib/formato';
@@ -9,8 +10,9 @@
     id,
     voltar,
     editavel = false,
-    atribuir = false
-  }: { id: string; voltar: string; editavel?: boolean; atribuir?: boolean } = $props();
+    atribuir = false,
+    cancelavel = false
+  }: { id: string; voltar: string; editavel?: boolean; atribuir?: boolean; cancelavel?: boolean } = $props();
 
   const ag = $derived(app.agendamentos.find((a) => a.id === id));
   const idx = $derived(ag ? ordemStatus.indexOf(ag.status) : 0);
@@ -78,6 +80,8 @@
       {#if ag.status === 'cancelado'}
         <p class="vazio">Este agendamento foi cancelado.</p>
       {/if}
+      <!-- Fica montado depois de cancelar: o aviso de reembolso manual continua na tela -->
+      {#if cancelavel}<CancelarAgendamento {ag} />{/if}
 
       <h2>Andamento</h2>
       <ol class="linha-tempo">

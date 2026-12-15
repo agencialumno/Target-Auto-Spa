@@ -59,7 +59,7 @@ function deps() {
         delete: async () => void docs.delete(c)
       }),
       collection: () => ({
-        where: () => ({ count: () => ({ get: async () => ({ data: () => ({ count: 2 }) }) }) })
+        where: () => ({ get: async () => ({ docs: [] }), count: () => ({ get: async () => ({ data: () => ({ count: 2 }) }) }) })
       })
     }
   };
