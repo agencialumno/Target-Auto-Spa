@@ -6,7 +6,7 @@ import { ErroHttp } from './usuarios.js';
 import { configAsaas, configAsaasSandbox, cancelarCheckoutAsaas } from './asaas.js';
 import { configApple, revogarApple } from './apple.js';
 import { montarAtividade } from './atividades.js';
-import { vagasDoAgendamento } from './webhook-asaas.js';
+import { vagasParaLiberar } from './vagas.js';
 
 export const NOME_ANONIMO = 'Usuário excluído';
 export const LOGIN_RECENTE_S = 10 * 60;
@@ -55,14 +55,7 @@ async function encerrarAgendamento(deps, id, ag, { demo, agora }) {
     const inicio = paraData(atual.inicio);
     const cancelar = atual.status === 'agendado' && !!inicio && inicio > agora;
     // Também limpa vaga que tenha sobrado de um cancelamento anterior
-    const liberar = [];
-    if (cancelar || atual.status === 'cancelado') {
-      for (const v of vagasDoAgendamento(atual)) {
-        const vref = db.doc(`ocupacao/${v}`);
-        const s = await tx.get(vref);
-        if (s.exists && s.data().agendamentoId === id) liberar.push(vref);
-      }
-    }
+    const liberar = cancelar || atual.status === 'cancelado' ? await vagasParaLiberar(tx, db, id, atual) : [];
     const mudanca = {};
     if (cancelar) Object.assign(mudanca, { status: 'cancelado', atualizadoEm: agora });
     if (atual.pagamento?.status === 'pendente') mudanca.pagamento = { ...atual.pagamento, status: 'cancelado', encerradoEm: agora };

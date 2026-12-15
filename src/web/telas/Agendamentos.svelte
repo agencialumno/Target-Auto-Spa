@@ -3,10 +3,11 @@
   // Tabela de agendamentos (modo "agendamentos") e de pagamentos (modo "pagamentos"): mesma consulta,
   // colunas e filtros diferentes. Período, status e condomínio vão na consulta; pagamento é filtrado aqui.
   import Tabela from '../Tabela.svelte';
+  import CancelarAgendamento from '$lib/components/CancelarAgendamento.svelte';
   import type { Coluna } from '$lib/web/tabela';
   import { descreverErro, listarAgendamentos, listarCondominios, TETO_AGENDAMENTOS } from '$lib/web/consultas';
   import { filtrarPorPagamento, type FiltroAg } from '$lib/web/tabela';
-  import { brlCentavos, nomesItens, rotuloPagamento, rotuloStatus, situacaoPagamento, type Agendamento } from '$lib/agendamentos';
+  import { brlCentavos, nomesItens, podeCancelar, rotuloPagamento, rotuloStatus, situacaoPagamento, type Agendamento } from '$lib/agendamentos';
 
   let { modo }: { modo: 'agendamentos' | 'pagamentos' } = $props();
 
@@ -25,6 +26,9 @@
   let carregando = $state(true);
   let erro = $state('');
   let cortado = $state(false);
+  let alvoCancelar = $state<Agendamento | null>(null);
+  let cancelarAberto = $state(false);
+  let avisoCancelamento = $state('');
 
   const nomeCond = (id: string) => condominios.find((c) => c.id === id)?.nome ?? id;
   const base = $derived(modo === 'pagamentos' ? todos.filter((a) => a.pagamento) : todos);
@@ -44,7 +48,19 @@
     { id: 'cond', titulo: 'Condomínio', texto: (a) => nomeCond(a.condominioId), chave: (a) => nomeCond(a.condominioId) },
     { id: 'status', titulo: 'Status', texto: (a) => rotuloStatus[a.status] ?? a.status, chave: (a) => a.status, selo: seloStatus },
     { id: 'pag', titulo: 'Pagamento', texto: (a) => rotuloPagamento[situacaoPagamento(a)] || '—', chave: (a) => situacaoPagamento(a), selo: seloPag },
-    { id: 'total', titulo: 'Valor', texto: (a) => brlCentavos(a.total), chave: (a) => a.total, alinhar: 'dir' }
+    { id: 'total', titulo: 'Valor', texto: (a) => brlCentavos(a.total), chave: (a) => a.total, alinhar: 'dir' },
+    {
+      id: 'acao',
+      titulo: 'Ação',
+      texto: () => '',
+      acao: {
+        rotulo: (a) => (podeCancelar(a, 'admin') ? 'Cancelar' : null),
+        aoClicar: (a) => {
+          alvoCancelar = a;
+          cancelarAberto = true;
+        }
+      }
+    }
   ];
   const colPag: Coluna<Agendamento>[] = [
     { id: 'pag', titulo: 'Status', texto: (a) => rotuloPagamento[situacaoPagamento(a)] || '—', chave: (a) => situacaoPagamento(a), selo: seloPag },
@@ -110,6 +126,19 @@
   </label>
   <button type="submit" class="btn-primario w-btn-primario" disabled={carregando}>Aplicar</button>
 </form>
+{#if avisoCancelamento}<p class="w-alerta" role="status">{avisoCancelamento}</p>{/if}
+{#if alvoCancelar}
+  <CancelarAgendamento
+    ag={alvoCancelar}
+    mostrarBotao={false}
+    bind:aberto={cancelarAberto}
+    aoConcluir={(aviso) => {
+      avisoCancelamento = aviso ? `${aviso} (${alvoCancelar ? dataHora(alvoCancelar) : ''})` : 'Agendamento cancelado.';
+      alvoCancelar = null;
+      carregar();
+    }}
+  />
+{/if}
 {#if cortado}<p class="w-alerta" role="status">Mostrando só os {TETO_AGENDAMENTOS} mais recentes do período. Reduza o período para ver tudo.</p>{/if}
 <Tabela
   colunas={modo === 'pagamentos' ? colPag : colAg}

@@ -9,6 +9,7 @@ export type Coluna<R> = {
   link?: (r: R) => string;
   selo?: (r: R) => 'ok' | 'aviso' | 'erro' | ''; // mostra como selo (ok/aviso/erro; vazio = neutro)
   alinhar?: "dir";
+  acao?: { rotulo: (r: R) => string | null; aoClicar: (r: R) => void }; // botão na célula (null = sem botão)
 };
 
 export type Direcao = 'asc' | 'desc';

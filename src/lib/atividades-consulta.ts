@@ -10,6 +10,7 @@ export const rotuloAcao: Record<string, string> = {
   papel_alterado: 'Papel alterado',
   preco_alterado: 'Preço alterado',
   status_agendamento: 'Status do agendamento',
+  agendamento_cancelado: 'Agendamento cancelado',
   pagamento_confirmado: 'Pagamento confirmado',
   pagamento_divergente: 'Pagamento divergente',
   pagamento_expirado: 'Pagamento expirado',

@@ -154,15 +154,27 @@ describe('grade de horários pela duração', () => {
   });
 });
 
-describe('cancelar libera todas as vagas da reserva', () => {
-  it('reserva nova (vagasIds) apaga todas; reserva antiga (só vagaId) apaga a única', async () => {
-    const ag = (id: string, extra: object) => ({ id, vagaId: 'v1', vagasIds: ['v1'], status: 'agendado', ...extra }) as any;
-    app.agendamentos = [ag('novo', { vagaId: 'v1', vagasIds: ['v1', 'v2', 'v3'] }), ag('antigo', { vagaId: 'a1', vagasIds: ['a1'] })];
-    await app.cancelar('novo');
-    expect(m.lote.delete.mock.calls.map((c: any[]) => c[0].caminho)).toEqual(['ocupacao/v1', 'ocupacao/v2', 'ocupacao/v3']);
-    m.lote.delete.mockClear();
-    await app.cancelar('antigo');
-    expect(m.lote.delete.mock.calls.map((c: any[]) => c[0].caminho)).toEqual(['ocupacao/a1']);
+describe('cancelar passa pelo servidor (que libera todas as vagas)', () => {
+  it('chama /api/agendamentos/cancelar com id e motivo e não escreve no Firestore', async () => {
+    m.chamarApi.mockResolvedValue({ ok: true, pago: false });
+    const r = await app.cancelar('ag1', '  mudou de ideia ');
+    expect(m.chamarApi).toHaveBeenCalledWith('cancelar', { agendamentoId: 'ag1', motivo: 'mudou de ideia' }, 'agendamentos');
+    expect(r).toEqual({ pago: false });
+    expect(m.lote.update).not.toHaveBeenCalled();
+    expect(m.lote.delete).not.toHaveBeenCalled();
+    expect(m.lote.commit).not.toHaveBeenCalled();
+  });
+
+  it('sem motivo não envia o campo; pago devolve o aviso de reembolso manual', async () => {
+    m.chamarApi.mockResolvedValue({ ok: true, pago: true, aviso: 'Agendamento pago: faça o reembolso manualmente no Asaas.' });
+    const r = await app.cancelar('ag2', '   ');
+    expect(m.chamarApi).toHaveBeenCalledWith('cancelar', { agendamentoId: 'ag2' }, 'agendamentos');
+    expect(r).toEqual({ pago: true, aviso: 'Agendamento pago: faça o reembolso manualmente no Asaas.' });
+  });
+
+  it('erro do servidor sobe com a mensagem', async () => {
+    m.chamarApi.mockRejectedValue(new Error('Este agendamento já foi concluído e não pode ser cancelado.'));
+    await expect(app.cancelar('ag3')).rejects.toThrow('já foi concluído');
   });
 });
 
@@ -222,14 +234,6 @@ describe('avaliação e cancelamento', () => {
     expect(up.dados.avaliacao.comentario.length).toBe(500);
     expect(up.dados.avaliacao.em).toBe('SERVER_TS');
     expect(Object.keys(up.dados)).toEqual(['avaliacao', 'atualizadoEm']);
-  });
-
-  it('cancelar muda só o status e apaga a vaga no mesmo batch', async () => {
-    app.agendamentos = [{ id: 'ag1', vagaId: 'c1_2030-05-10_09:00_1' } as any];
-    await app.cancelar('ag1');
-    expect(m.lote.update.mock.calls[0][1]).toEqual({ status: 'cancelado', atualizadoEm: 'SERVER_TS' });
-    expect((m.lote.delete.mock.calls[0] as any[])[0].caminho).toBe('ocupacao/c1_2030-05-10_09:00_1');
-    expect(m.lote.commit).toHaveBeenCalledTimes(1);
   });
 });
 

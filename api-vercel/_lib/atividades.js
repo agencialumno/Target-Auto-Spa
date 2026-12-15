@@ -13,6 +13,7 @@ export const ACOES = {
   papel_alterado: { alvoTipo: 'usuario', campos: ['papel'] },
   preco_alterado: { alvoTipo: 'servico', campos: ['precoCentavos'] },
   status_agendamento: { alvoTipo: 'agendamento', campos: ['status'] },
+  agendamento_cancelado: { alvoTipo: 'agendamento', campos: ['status'] },
   pagamento_confirmado: { alvoTipo: 'agendamento', campos: ['status', 'valorCentavos'] },
   pagamento_divergente: { alvoTipo: 'agendamento', campos: ['status', 'valorCentavos'] },
   pagamento_expirado: { alvoTipo: 'agendamento', campos: ['status', 'valorCentavos'] },
@@ -46,7 +47,17 @@ export function limparCampos(campos, obj) {
 }
 
 // Monta o documento ou devolve null se algo não bate (nunca lança: o log não pode derrubar a ação)
-export function montarAtividade({ em, atorUid, atorPapel, acao, alvoId, antes = null, depois = null, origem = 'api' }) {
+// Extras permitidos por ação (fora de antes/depois): motivo livre (máx. 200) e aviso de reembolso manual
+const MOTIVO_MAX = 200;
+function limparDetalhe(acao, d) {
+  if (acao !== 'agendamento_cancelado' || !d || typeof d !== 'object') return {};
+  const saida = {};
+  if (typeof d.motivo === 'string' && d.motivo.trim()) saida.motivo = d.motivo.trim().slice(0, MOTIVO_MAX);
+  if (d.reembolsoManual === true) saida.reembolsoManual = true;
+  return saida;
+}
+
+export function montarAtividade({ em, atorUid, atorPapel, acao, alvoId, antes = null, depois = null, detalhe = null, origem = 'api' }) {
   const def = ACOES[acao];
   if (!def || !em) return null;
   if (typeof atorUid !== 'string' || !ID_RE.test(atorUid) || !PAPEIS_ATOR.includes(atorPapel)) return null;
@@ -60,6 +71,7 @@ export function montarAtividade({ em, atorUid, atorPapel, acao, alvoId, antes = 
     alvoId,
     antes: limparCampos(def.campos, antes),
     depois: limparCampos(def.campos, depois),
+    ...limparDetalhe(acao, detalhe),
     origem: ['api', 'webhook', 'consulta', 'app'].includes(origem) ? origem : 'api'
   };
 }

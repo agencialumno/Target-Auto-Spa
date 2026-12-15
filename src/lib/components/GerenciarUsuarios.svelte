@@ -51,6 +51,7 @@
   let removendo = $state<Usuario | null>(null);
   let apagando = $state(false);
   let erroRemover = $state('');
+  let avisoRemocao = $state(''); // reembolso manual de agendamentos pagos cancelados na remoção
 
   const precisaCondominio = $derived(role === 'cliente' || role === 'gerente');
 
@@ -186,8 +187,9 @@
     apagando = true;
     erroRemover = '';
     try {
-      await chamarApi('remover', { uid: removendo.uid });
+      const r = await chamarApi('remover', { uid: removendo.uid });
       removendo = null;
+      avisoRemocao = typeof r?.aviso === 'string' ? r.aviso : '';
       await carregar();
     } catch (e) {
       erroRemover = mensagem(e, 'Não foi possível remover o usuário.');
@@ -204,6 +206,9 @@
 
 {#if sucesso}
   <p class="ok-form" role="status">{sucesso}</p>
+{/if}
+{#if avisoRemocao}
+  <p class="erro" role="alert">{avisoRemocao}</p>
 {/if}
 
 {#if carregando}
@@ -325,7 +330,7 @@
       <h2>Remover usuário?</h2>
       <p>
         {removendo.nome || removendo.email} ({nomePapel(removendo.role)}) perde o acesso e o perfil é
-        apagado. Isso não pode ser desfeito.
+        apagado. Os agendamentos futuros em aberto são cancelados e os horários liberados. Isso não pode ser desfeito.
       </p>
       {#if erroRemover}<p class="erro">{erroRemover}</p>{/if}
       <button class="btn-primario perigo" onclick={remover} disabled={apagando}>
