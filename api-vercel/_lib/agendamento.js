@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { ErroHttp } from './usuarios.js';
 import { exigirUsuario } from './pagamento.js';
+import { contarLavagens, MSG_LAVAGEM_DUPLICADA } from './lavagem.js';
 
 export const GRADE_MIN = 30;
 export const ABERTURA_MIN = 8 * 60; // 08:00
@@ -102,6 +103,10 @@ export async function criarAgendamento(deps, authorization, corpo) {
     duracaoMin += d.duracaoMin;
     if (d.categoria === 'insulfilm') nExternos++;
   });
+  // Regra de negócio: no máximo um item que inclua lavagem (o app novo já troca; o servidor não confia no cliente)
+  if (contarLavagens(snaps.map((s, i) => ({ id: entrada.servicos[i], doc: s.data() }))) > 1) {
+    throw new ErroHttp(400, MSG_LAVAGEM_DUPLICADA);
+  }
   const externo = nExternos === itens.length;
   if (!externo && nExternos > 0) throw new ErroHttp(409, 'Insulfilm precisa ser agendado separado dos outros serviços.');
   const total = itens.reduce((s, i) => s + i.precoCentavos, 0);

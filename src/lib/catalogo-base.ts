@@ -19,6 +19,8 @@ export type Servico = {
   semDesconto?: boolean; // combos não recebem desconto extra
   garantia?: string;
   inclui: string[];
+  // O item já inclui a lavagem. Um agendamento tem no máximo UM item assim (campo explícito, não deduzido do nome).
+  incluiLavagem: boolean;
   icone: string;
   video: string | null;
 };
@@ -27,6 +29,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   // ---- LAVAGEM ----
   {
     id: "eco01",
+    incluiLavagem: true,
     codigo: "ECO01",
     nome: "Banho Básico",
     descricao: "Lavagem externa e secagem, sem aplicação de produtos.",
@@ -44,6 +47,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco02",
+    incluiLavagem: true,
     codigo: "ECO02",
     nome: "Banho",
     descricao:
@@ -63,6 +67,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco03",
+    incluiLavagem: true,
     codigo: "ECO03",
     nome: "Banho Geral",
     descricao: "Lavagem, secagem, aspiração e limpeza do motor.",
@@ -83,6 +88,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   // ---- ESTÉTICA E POLIMENTO ----
   {
     id: "eco04",
+    incluiLavagem: true,
     codigo: "ECO04",
     nome: "Enceramento + Lavagem Geral",
     descricao: "Lavagem geral com enceramento de proteção.",
@@ -100,6 +106,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco05",
+    incluiLavagem: true,
     codigo: "ECO05",
     nome: "Espelhamento da Pintura + Lavagem Geral",
     descricao: "Lavagem geral com espelhamento da pintura.",
@@ -113,6 +120,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco06",
+    incluiLavagem: true,
     codigo: "ECO06",
     nome: "Polimento + Lavagem Geral",
     descricao: "Recupera o brilho e remove micro riscos da pintura.",
@@ -126,6 +134,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco07",
+    incluiLavagem: true,
     codigo: "ECO07",
     nome: "Polimento com Cristalização + Lavagem Geral",
     descricao: "Polimento completo com camada de cristalização.",
@@ -143,6 +152,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco08",
+    incluiLavagem: false,
     codigo: "ECO08",
     nome: "Polimento de Faróis Dianteiros",
     descricao: "Remove a opacidade e recupera a transparência dos faróis.",
@@ -159,6 +169,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco14",
+    incluiLavagem: false,
     codigo: "ECO14",
     nome: "Remoção de Chuva Ácida",
     descricao: "Remove as marcas de chuva ácida da pintura.",
@@ -172,6 +183,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco15",
+    incluiLavagem: false,
     codigo: "ECO15",
     nome: "Remoção de Chuva Ácida + Cristalização",
     descricao: "Remoção das manchas com cristalização de proteção.",
@@ -185,6 +197,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco16",
+    incluiLavagem: false,
     codigo: "ECO16",
     nome: "Descontaminação de Pintura",
     descricao: "Remove contaminantes presos na pintura.",
@@ -200,6 +213,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   // ---- PROTEÇÃO E VITRIFICAÇÃO ----
   {
     id: "eco09",
+    incluiLavagem: true,
     codigo: "ECO09",
     nome: "Ionização de Pintura + Lavagem Geral",
     descricao: "Proteção para todas as superfícies do veículo.",
@@ -218,6 +232,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco10",
+    incluiLavagem: true,
     codigo: "ECO10",
     nome: "Vitrificação + Lavagem Geral",
     descricao: "Proteção de longa duração para a pintura.",
@@ -236,6 +251,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco11",
+    incluiLavagem: false,
     codigo: "ECO11",
     nome: "Manutenção da Vitrificação",
     descricao: "Renova a proteção já aplicada.",
@@ -249,6 +265,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco12",
+    incluiLavagem: false,
     codigo: "ECO12",
     nome: "Vitrificação de Vidro",
     descricao: "Proteção vitrificada para os vidros.",
@@ -262,6 +279,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco13",
+    incluiLavagem: false,
     codigo: "ECO13",
     nome: "Vitrificação de Banco de Couro + Higienização",
     descricao: "Higienização e vitrificação dos bancos de couro.",
@@ -275,6 +293,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco17",
+    incluiLavagem: false,
     codigo: "ECO17",
     nome: "Vitrificação de Motor",
     descricao: "Proteção vitrificada para o compartimento do motor.",
@@ -290,6 +309,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   // ---- HIGIENIZAÇÃO ----
   {
     id: "eco18",
+    incluiLavagem: false,
     codigo: "ECO18",
     nome: "Bio Higienização",
     descricao: "Higienização biológica do interior do veículo.",
@@ -303,6 +323,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco19",
+    incluiLavagem: false,
     codigo: "ECO19",
     nome: "Higienização de Interior",
     descricao: "Limpeza profunda de todo o interior do veículo.",
@@ -316,6 +337,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco20",
+    incluiLavagem: false,
     codigo: "ECO20",
     nome: "Hidratação de Bancos de Couro",
     descricao: "Hidratação e conservação dos bancos de couro.",
@@ -329,6 +351,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco21",
+    incluiLavagem: false,
     codigo: "ECO21",
     nome: "Impermeabilização",
     descricao: "Impermeabilização dos bancos e forros.",
@@ -342,6 +365,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco22",
+    incluiLavagem: false,
     codigo: "ECO22",
     nome: "Pacote Proteção de Couro",
     descricao:
@@ -361,6 +385,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco23",
+    incluiLavagem: false,
     codigo: "ECO23",
     nome: "Higienização de Interior com Limpeza de Carpete",
     descricao: "Higienização completa incluindo os carpetes.",
@@ -379,6 +404,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   // ---- INSULFILM (agenda separada, profissional externo, 36h de antecedência) ----
   {
     id: "eco24",
+    incluiLavagem: false,
     codigo: "ECO24",
     nome: "Insulfilm Poliéster com Garantia (Traseira e Laterais)",
     descricao: "Instalação de insulfilm poliéster com garantia.",
@@ -396,6 +422,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco25",
+    incluiLavagem: false,
     codigo: "ECO25",
     nome: "Insulfilm Poliéster para Brisa",
     descricao: "Instalação de insulfilm poliéster no para-brisa.",
@@ -413,6 +440,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco26",
+    incluiLavagem: false,
     codigo: "ECO26",
     nome: "Insulfilm Nano Cerâmica Parabrisa (Proteção Térmica)",
     descricao: "Insulfilm nano cerâmica com proteção térmica no para-brisa.",
@@ -430,6 +458,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco27",
+    incluiLavagem: false,
     codigo: "ECO27",
     nome: "Insulfilm Nano Cerâmica Premium (Sem Parabrisa)",
     descricao: "Insulfilm nano cerâmica premium, sem o para-brisa.",
@@ -447,6 +476,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco28",
+    incluiLavagem: false,
     codigo: "ECO28",
     nome: "Insulfilm Nano Cerâmica Premium (Com Parabrisa)",
     descricao: "Insulfilm nano cerâmica premium, incluindo o para-brisa.",
@@ -464,6 +494,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco29",
+    incluiLavagem: false,
     codigo: "ECO29",
     nome: "Insulfilm Nano Carbon Premium (Sem Parabrisa)",
     descricao: "Insulfilm nano carbon premium, sem o para-brisa.",
@@ -481,6 +512,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco30",
+    incluiLavagem: false,
     codigo: "ECO30",
     nome: "Insulfilm Nano Carbon Premium (Com Parabrisa)",
     descricao: "Insulfilm nano carbon premium, incluindo o para-brisa.",
@@ -498,6 +530,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco31",
+    incluiLavagem: false,
     codigo: "ECO31",
     nome: "Instalação de Película de Segurança PS2",
     descricao: "Película de segurança PS2 para os vidros.",
@@ -515,6 +548,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco32",
+    incluiLavagem: false,
     codigo: "ECO32",
     nome: "Instalação de Película de Segurança PS4",
     descricao: "Película de segurança PS4 para os vidros.",
@@ -532,6 +566,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "eco33",
+    incluiLavagem: false,
     codigo: "ECO33",
     nome: "Instalação de Protetor de Vidro PS8",
     descricao: "Protetor de vidro PS8, alta resistência.",
@@ -549,6 +584,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   },
   {
     id: "retirada-insulfilm",
+    incluiLavagem: false,
     codigo: "-",
     nome: "Retirada de Insulfilm",
     descricao: "Remoção de insulfilm já instalado.",
@@ -567,6 +603,7 @@ const brutos: Omit<Servico, "precoCentavos">[] = [
   // ---- COMBO ----
   {
     id: "combo-4-banhos",
+    incluiLavagem: false,
     codigo: "-",
     nome: "Combo 4 Banhos",
     descricao: "4 × Banho (lavagem + secagem + aspiração) com 10% de desconto.",

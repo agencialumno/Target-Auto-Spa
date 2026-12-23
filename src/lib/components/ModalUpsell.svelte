@@ -11,10 +11,21 @@
   }: { aberto: boolean; onfechar: () => void; oncontinuar: () => void } = $props();
 
   const sugestoes = $derived(
-    (upsellPor[reserva.principalId ?? ''] ?? [])
+    (upsellPor[reserva.principalOriginalId ?? ''] ?? [])
       .map(getServico)
       .filter((s): s is Servico => !!s && contratavel(s))
   );
+
+  // Item de lavagem que esta sugestão substitui (já trocado, se estiver marcada)
+  function trocaDe(s: Servico): Servico | undefined {
+    if (!s.incluiLavagem) return undefined;
+    const sub = reserva.substituicao;
+    if (sub && sub.por === s.id) return getServico(sub.substituido);
+    return reserva.conflitoDe(s.id);
+  }
+
+  const diferenca = (s: Servico, troca?: Servico) => (s.precoCentavos - (troca?.precoCentavos ?? 0)) / 100;
+  const dinheiro = (v: number) => `${v < 0 ? '− ' : '+ '}${brl(Math.abs(v))}`;
 </script>
 
 {#if aberto}
@@ -28,15 +39,22 @@
 
       <div class="lista">
         {#each sugestoes as s}
-          {@const marcado = reserva.extras.includes(s.id)}
-          <button class="item" class:marcado onclick={() => reserva.alternarExtra(s.id)}>
+          {@const marcado = reserva.itens.some((i) => i.id === s.id)}
+          {@const troca = trocaDe(s)}
+          <button class="item" class:marcado aria-pressed={marcado} onclick={() => reserva.alternarExtra(s.id)}>
             <span class="icone"><Icone nome={s.icone} /></span>
             <span class="textos">
               <strong>{s.nome}</strong>
               <small>{s.descricao}</small>
+              {#if s.incluiLavagem}
+                <small class="aviso-lavagem">Já inclui a lavagem</small>
+              {/if}
+              {#if troca}
+                <small class="aviso-lavagem">Troca {troca.nome} por este</small>
+              {/if}
             </span>
             <span class="preco">
-              <b>+ {brl(s.preco)}</b>
+              <b>{dinheiro(diferenca(s, troca))}</b>
               <span class="check" class:on={marcado}>
                 {#if marcado}<Icone nome="check" tamanho={14} />{/if}
               </span>
@@ -146,6 +164,11 @@
   .textos small {
     color: var(--texto-suave);
     font-size: 0.78rem;
+  }
+
+  .textos .aviso-lavagem {
+    color: var(--gold-500);
+    font-weight: 600;
   }
 
   .preco {
