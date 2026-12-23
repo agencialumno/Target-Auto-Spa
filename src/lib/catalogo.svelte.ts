@@ -33,6 +33,7 @@ export function aplicarCatalogo(docs: { id: string; data: DocumentData }[]) {
     }
     if (typeof d.duracaoMin === 'number') s.duracao = d.duracaoMin;
     if (typeof d.nome === 'string' && d.nome) s.nome = d.nome;
+    if (typeof d.incluiLavagem === 'boolean') s.incluiLavagem = d.incluiLavagem;
   }
 }
 
@@ -65,6 +66,7 @@ export function docServico(s: Servico, ordem: number): DocumentData {
     precoCentavos: s.precoCentavos,
     duracaoMin: s.duracao,
     avulso: s.avulso,
+    incluiLavagem: s.incluiLavagem,
     ativo: s.ativo !== false,
     ordem
   };
